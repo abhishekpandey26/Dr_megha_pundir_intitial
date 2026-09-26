@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   useApp
@@ -105,7 +105,10 @@ export const AdminView: React.FC = () => {
     photoTestimonials,
     addPhotoTestimonial,
     deletePhotoTestimonial,
-    updatePhotoTestimonial
+    updatePhotoTestimonial,
+    doctorAvailabilities,
+    saveDoctorAvailability,
+    deleteDoctorAvailability
   } = useApp();
   const navigate = useNavigate();
 
@@ -298,6 +301,234 @@ export const AdminView: React.FC = () => {
     setIsAuthenticated(false);
     navigate('/');
   };
+
+  const todayISO = useMemo(() => new Date().toISOString().split('T')[0], []);
+  const [adminAvailabilityDate, setAdminAvailabilityDate] = useState<string>(todayISO);
+
+  const savedAvailabilityForDate = useMemo(() => {
+    return doctorAvailabilities.find(a => a.date === adminAvailabilityDate);
+  }, [doctorAvailabilities, adminAvailabilityDate]);
+
+  const [draftStartHour, setDraftStartHour] = useState<string>(clinicConfig.startHour || '09:00');
+  const [draftEndHour, setDraftEndHour] = useState<string>(clinicConfig.endHour || '19:30');
+
+  useEffect(() => {
+    if (savedAvailabilityForDate) {
+      setDraftStartHour(savedAvailabilityForDate.startTime);
+      setDraftEndHour(savedAvailabilityForDate.endTime);
+    } else {
+      setDraftStartHour(clinicConfig.startHour || '09:00');
+      setDraftEndHour(clinicConfig.endHour || '19:30');
+    }
+  }, [adminAvailabilityDate, savedAvailabilityForDate, clinicConfig.startHour, clinicConfig.endHour]);
+
+  const hasUnsavedAvailabilityChanges = useMemo(() => {
+    const targetStart = savedAvailabilityForDate ? savedAvailabilityForDate.startTime : (clinicConfig.startHour || '09:00');
+    const targetEnd = savedAvailabilityForDate ? savedAvailabilityForDate.endTime : (clinicConfig.endHour || '19:30');
+    return draftStartHour !== targetStart || draftEndHour !== targetEnd;
+  }, [savedAvailabilityForDate, clinicConfig, draftStartHour, draftEndHour]);
+
+  const handleApplyAvailabilityChanges = async () => {
+    if (!adminAvailabilityDate) {
+      triggerToast('Please select a valid date.', 'error');
+      return;
+    }
+    const parseMins = (hStr: string) => {
+      const [h, m] = hStr.split(':').map(Number);
+      return h * 60 + (m || 0);
+    };
+    if (parseMins(draftStartHour) >= parseMins(draftEndHour)) {
+      triggerToast('End time must be later than start time.', 'error');
+      return;
+    }
+
+    try {
+      await saveDoctorAvailability({
+        date: adminAvailabilityDate,
+        startTime: draftStartHour,
+        endTime: draftEndHour
+      });
+      const formattedDate = new Date(adminAvailabilityDate + 'T00:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+      triggerToast(`Clinic timing updated for ${formattedDate}.`, 'success');
+    } catch (err) {
+      triggerToast('Unable to update clinic timing. Please try again.', 'error');
+    }
+  };
+
+  const handleRemoveSpecialTiming = async () => {
+    if (!adminAvailabilityDate) return;
+    try {
+      await deleteDoctorAvailability(adminAvailabilityDate);
+      triggerToast('Special timing removed. Default clinic timing will be used.', 'success');
+      setDraftStartHour(clinicConfig.startHour || '09:00');
+      setDraftEndHour(clinicConfig.endHour || '19:30');
+    } catch (err) {
+      triggerToast('Failed to remove special timing.', 'error');
+    }
+  };
+
+  const handleCancelAvailabilityDraft = () => {
+    if (savedAvailabilityForDate) {
+      setDraftStartHour(savedAvailabilityForDate.startTime);
+      setDraftEndHour(savedAvailabilityForDate.endTime);
+    } else {
+      setDraftStartHour(clinicConfig.startHour || '09:00');
+      setDraftEndHour(clinicConfig.endHour || '19:30');
+    }
+  };
+
+  const renderDoctorAvailabilityCard = () => (
+    <div className="bg-white p-8 md:p-10 rounded-[32px] border border-neutral-100 shadow-sm space-y-8 mt-8 col-span-full">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b pb-6 border-neutral-100">
+        <div className="flex items-center gap-3">
+          <div className="p-3 bg-emerald-50 rounded-2xl">
+            <Clock className="w-6 h-6 text-emerald-900" />
+          </div>
+          <div>
+            <h4 className="font-bold text-neutral-900 text-lg">Date-wise Doctor Availability</h4>
+            <p className="text-[10px] text-neutral-400 font-bold uppercase tracking-widest mt-0.5">
+              Override Default Consulting Hours for Specific Dates
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {savedAvailabilityForDate ? (
+            <span className="text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-3.5 py-1.5 rounded-full flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+              Special timing active: {savedAvailabilityForDate.startTime} - {savedAvailabilityForDate.endTime}
+            </span>
+          ) : (
+            <span className="text-xs font-bold text-neutral-600 bg-neutral-100 border border-neutral-200 px-3.5 py-1.5 rounded-full flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-neutral-400" />
+              Using default clinic timing ({clinicConfig.startHour} - {clinicConfig.endHour})
+            </span>
+          )}
+
+          {hasUnsavedAvailabilityChanges && (
+            <span className="text-xs font-bold text-amber-800 bg-amber-50 border border-amber-300 px-3 py-1.5 rounded-full flex items-center gap-1">
+              <AlertCircle className="w-3.5 h-3.5 text-amber-600" />
+              Unsaved changes
+            </span>
+          )}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-6 items-end">
+        <div className="space-y-2 md:col-span-1">
+          <label className="text-[10px] font-bold uppercase tracking-widest text-neutral-400 ml-1 flex items-center gap-1">
+            <Calendar className="w-3 h-3 text-neutral-500" /> Select Date
+          </label>
+          <input
+            type="date"
+            value={adminAvailabilityDate}
+            min={todayISO}
+            onChange={(e) => setAdminAvailabilityDate(e.target.value)}
+            className="w-full bg-neutral-50 border border-neutral-200 rounded-2xl py-3.5 px-4 text-xs font-bold text-neutral-800 focus:outline-none focus:ring-2 focus:ring-emerald-900/20 transition-all"
+          />
+          <p className="text-[10px] font-bold text-emerald-900/70 ml-1">
+            Selected: {new Date(adminAvailabilityDate + 'T00:00:00').toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' })}
+          </p>
+        </div>
+
+        <div className="space-y-2 md:col-span-1">
+          <label className="text-[10px] font-bold uppercase tracking-widest text-neutral-400 ml-1">Clinic Start</label>
+          <select
+            value={draftStartHour}
+            onChange={(e) => setDraftStartHour(e.target.value)}
+            className="w-full bg-neutral-50 border border-neutral-200 rounded-2xl py-3.5 px-4 text-xs font-bold text-neutral-800 focus:outline-none focus:ring-2 focus:ring-emerald-900/20 transition-all"
+          >
+            {CLINIC_HOUR_OPTIONS.map(h => <option key={`start-${h}`} value={h}>{h}</option>)}
+          </select>
+        </div>
+
+        <div className="space-y-2 md:col-span-1">
+          <label className="text-[10px] font-bold uppercase tracking-widest text-neutral-400 ml-1">Clinic End</label>
+          <select
+            value={draftEndHour}
+            onChange={(e) => setDraftEndHour(e.target.value)}
+            className="w-full bg-neutral-50 border border-neutral-200 rounded-2xl py-3.5 px-4 text-xs font-bold text-neutral-800 focus:outline-none focus:ring-2 focus:ring-emerald-900/20 transition-all"
+          >
+            {CLINIC_HOUR_OPTIONS.map(h => <option key={`end-${h}`} value={h}>{h}</option>)}
+          </select>
+        </div>
+
+        <div className="md:col-span-1 flex flex-wrap gap-2 justify-end">
+          {savedAvailabilityForDate && (
+            <button
+              type="button"
+              onClick={handleRemoveSpecialTiming}
+              className="px-3.5 py-3.5 rounded-2xl font-bold text-[11px] text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition-all uppercase tracking-wider"
+            >
+              Remove Special Timing
+            </button>
+          )}
+
+          {hasUnsavedAvailabilityChanges && (
+            <button
+              type="button"
+              onClick={handleCancelAvailabilityDraft}
+              className="px-3.5 py-3.5 rounded-2xl font-bold text-[11px] text-neutral-600 bg-neutral-100 hover:bg-neutral-200 border border-neutral-200 transition-all uppercase tracking-wider"
+            >
+              Cancel
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={handleApplyAvailabilityChanges}
+            className="px-5 py-3.5 bg-emerald-900 text-white hover:bg-emerald-800 rounded-2xl font-bold text-[11px] uppercase tracking-widest transition-all shadow-md shadow-emerald-900/20 active:scale-95"
+          >
+            Apply Changes
+          </button>
+        </div>
+      </div>
+
+      <div className="pt-6 border-t border-neutral-100 space-y-4">
+        <p className="text-[10px] font-bold uppercase tracking-widest text-neutral-400">Configured Date Overrides</p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          {doctorAvailabilities.length > 0 ? (
+            doctorAvailabilities.map((av) => (
+              <div key={av._id || av.date} className="flex items-center justify-between bg-neutral-50 p-4 rounded-2xl border border-neutral-100">
+                <div>
+                  <p className="font-bold text-xs text-neutral-900">
+                    {new Date(av.date + 'T00:00:00').toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' })}
+                  </p>
+                  <p className="text-[10px] font-medium text-emerald-800 mt-0.5">
+                    {av.startTime} - {av.endTime}
+                  </p>
+                </div>
+                <div className="flex gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setAdminAvailabilityDate(av.date)}
+                    className="text-[10px] font-bold text-emerald-800 bg-emerald-100 hover:bg-emerald-200 px-2.5 py-1 rounded-lg transition-colors"
+                  >
+                    Select
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      deleteDoctorAvailability(av.date).then(() => {
+                        triggerToast('Special timing removed. Default clinic timing will be used.', 'success');
+                      });
+                    }}
+                    className="text-[10px] font-bold text-rose-700 bg-rose-100 hover:bg-rose-200 px-2 py-1 rounded-lg transition-colors"
+                  >
+                    Delete
+                  </button>
+                </div>
+              </div>
+            ))
+          ) : (
+            <p className="text-xs text-neutral-400 font-medium italic col-span-full">
+              No special date-wise timings configured. All future dates are operating on default clinic hours.
+            </p>
+          )}
+        </div>
+      </div>
+    </div>
+  );
 
   const StatCard = ({ icon: Icon, title, value, trend, color }: any) => (
     <motion.div
@@ -897,7 +1128,7 @@ export const AdminView: React.FC = () => {
                         </div>
                         <h4 className="font-bold text-neutral-900">Block Clinical Dates</h4>
                       </div>
-                      <span className="text-[10px] font-bold text-neutral-400 uppercase tracking-widest">June 2026</span>
+                      <span className="text-[10px] font-bold text-neutral-400 uppercase tracking-widest">{new Date().toLocaleString('en-US', { month: 'long', year: 'numeric' })}</span>
                     </div>
 
                     <div className="space-y-6">
@@ -980,6 +1211,9 @@ export const AdminView: React.FC = () => {
                       </p>
                     </div>
                   </div>
+
+                  {/* Doctor Availability Section */}
+                  {renderDoctorAvailabilityCard()}
                 </div>
               </motion.div>
             )}
@@ -1257,6 +1491,9 @@ export const AdminView: React.FC = () => {
                       </div>
                     </div>
                   </div>
+
+                  {/* Render Date-wise Doctor Availability Card */}
+                  {renderDoctorAvailabilityCard()}
                 </div>
               </motion.div>
             )}

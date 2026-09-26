@@ -1,6 +1,7 @@
 const Appointment = require('../models/Appointment');
 const SlotLock = require('../models/SlotLock');
 const ClinicConfig = require('../models/ClinicConfig');
+const DoctorAvailability = require('../models/DoctorAvailability');
 const { generateSlots } = require('../utils/slotGenerator');
 
 const getAvailableSlots = async (req, res) => {
@@ -15,18 +16,29 @@ const getAvailableSlots = async (req, res) => {
       config = await ClinicConfig.create({});
     }
 
-    // 2. Generate all possible slots
-    const allSlots = generateSlots(config.startHour, config.endHour, config.slotDuration);
+    // 2. Check for Date-wise Doctor Availability Override
+    const specialAvailability = await DoctorAvailability.findOne({ date });
+    
+    let startHour = config.startHour;
+    let endHour = config.endHour;
 
-    // 3. Find already booked appointments for this date
+    if (specialAvailability) {
+      startHour = specialAvailability.startTime;
+      endHour = specialAvailability.endTime;
+    }
+
+    // 3. Generate all possible slots
+    const allSlots = generateSlots(startHour, endHour, config.slotDuration);
+
+    // 4. Find already booked appointments for this date
     const booked = await Appointment.find({ date, status: { $ne: 'CANCELLED' } });
     const bookedSet = new Set(booked.map(a => a.startTime));
 
-    // 4. Find active temporary locks
+    // 5. Find active temporary locks
     const locked = await SlotLock.find({ date });
     const lockedSet = new Set(locked.map(l => l.startTime));
 
-    // 5. Build response
+    // 6. Build response
     const finalSlots = allSlots.map(time => ({
       time,
       status: bookedSet.has(time) ? 'BOOKED' : lockedSet.has(time) ? 'LOCKED' : 'AVAILABLE'

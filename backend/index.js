@@ -52,6 +52,7 @@ mongoose.connect(MONGO_URI)
 // Routes
 app.use('/api/instagram-posts', require('./routes/instagramRoutes'));
 app.use('/api/config', require('./routes/configRoutes'));
+app.use('/api/availability', require('./routes/availabilityRoutes'));
 app.use('/api/slots', require('./routes/slotRoutes'));
 app.use('/api/bookings', require('./routes/bookingRoutes'));
 app.use('/api/appointments', require('./routes/appointmentRoutes'));

@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { Appointment, ClinicConfig, ReelInsight, BeforeAfterItem, SkinLead, Patient, BlogPost, VideoTestimonial, PhotoTestimonial } from '../types';
+import { Appointment, ClinicConfig, ReelInsight, BeforeAfterItem, SkinLead, Patient, BlogPost, VideoTestimonial, PhotoTestimonial, DoctorAvailability } from '../types';
 import { API_BASE } from '../config';
 
 export type AppView = 'landing' | 'booking' | 'admin' | 'admin-login' | 'skin-analyzer' | 'video-room' | 'patient-portal' | 'blog-detail' | 'testimonials' | 'about' | 'gallery';
@@ -28,6 +28,10 @@ interface AppContextProps {
   toggleBlockedDate: (date: string) => void;
   holidays: string[];
   toggleHoliday: (holidayName: string) => void;
+  doctorAvailabilities: DoctorAvailability[];
+  fetchDoctorAvailabilities: () => Promise<void>;
+  saveDoctorAvailability: (availability: Omit<DoctorAvailability, '_id' | 'createdAt'>) => Promise<void>;
+  deleteDoctorAvailability: (date: string) => Promise<void>;
   emergencyClosed: boolean;
   setEmergencyClosed: (closed: boolean) => void;
   selectedTreatmentForBooking: string;
@@ -93,6 +97,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     blockedDates: [],
     holidays: []
   });
+  const [doctorAvailabilities, setDoctorAvailabilities] = useState<DoctorAvailability[]>([]);
   const [galleryItems, setGalleryItems] = useState<any[]>([]);
   const [reels, setReels] = useState<ReelInsight[]>([]);
   const [beforeAfterItems, setBeforeAfterItems] = useState<BeforeAfterItem[]>([]);
@@ -128,13 +133,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const fetchInitialData = async () => {
     try {
-      const [configRes, apptsRes, galleryRes, reelsRes, beforeAfterRes, blogsRes] = await Promise.all([
+      const [configRes, apptsRes, galleryRes, reelsRes, beforeAfterRes, blogsRes, availabilitiesRes] = await Promise.all([
         fetch(`${API_BASE}/config`),
         fetch(`${API_BASE}/appointments`),
         fetch(`${API_BASE}/gallery`),
         fetch(`${API_BASE}/reels`),
         fetch(`${API_BASE}/beforeafter`),
-        fetch(`${API_BASE}/blogs`)
+        fetch(`${API_BASE}/blogs`),
+        fetch(`${API_BASE}/availability`)
       ]);
 
       const configData = await configRes.json();
@@ -143,8 +149,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const reelsData = await reelsRes.json();
       const beforeAfterData = await beforeAfterRes.json();
       const blogsData = await blogsRes.json();
+      const availabilitiesData = await availabilitiesRes.json();
 
       setClinicConfig(configData);
+      setDoctorAvailabilities(availabilitiesData || []);
       setAppointments(apptsData.appointments ?? (Array.isArray(apptsData) ? apptsData : []));
       if (apptsData.totalPages) setTotalPages(apptsData.totalPages);
       if (apptsData.totalRecords) setTotalRecords(apptsData.totalRecords);
@@ -346,6 +354,29 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       ? clinicConfig.holidays.filter(h => h !== holidayName)
       : [...clinicConfig.holidays, holidayName];
     updateClinicConfig({ ...clinicConfig, holidays: newHolidays });
+  };
+
+  const fetchDoctorAvailabilities = async () => {
+    try {
+      const res = await fetch(`${API_BASE}/availability`);
+      setDoctorAvailabilities(await res.json());
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const saveDoctorAvailability = async (availability: Omit<DoctorAvailability, '_id' | 'createdAt'>) => {
+    await fetch(`${API_BASE}/availability`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(availability)
+    });
+    await fetchDoctorAvailabilities();
+  };
+
+  const deleteDoctorAvailability = async (date: string) => {
+    await fetch(`${API_BASE}/availability/${encodeURIComponent(date)}`, { method: 'DELETE' });
+    await fetchDoctorAvailabilities();
   };
 
   const setEmergencyClosed = (closed: boolean) => {
@@ -586,6 +617,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       toggleBlockedDate,
       holidays: clinicConfig.holidays,
       toggleHoliday,
+      doctorAvailabilities,
+      fetchDoctorAvailabilities,
+      saveDoctorAvailability,
+      deleteDoctorAvailability,
       emergencyClosed,
       setEmergencyClosed,
       selectedTreatmentForBooking,

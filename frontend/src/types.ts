@@ -121,3 +121,11 @@ export interface PhotoTestimonial {
   order?: number;
   createdAt?: string;
 }
+
+export interface DoctorAvailability {
+  _id?: string;
+  date: string;
+  startTime: string;
+  endTime: string;
+  createdAt?: string;
+}

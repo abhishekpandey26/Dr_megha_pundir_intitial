@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect, useRef } from 'react';
+import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useApp } from '../context/AppContext';
 import { useNavigate } from 'react-router-dom';
@@ -9,6 +9,9 @@ export const BookingView: React.FC = () => {
   const {
     clinicConfig,
     blockedDates,
+    doctorAvailabilities,
+    emergencyClosed,
+    appointments,
     selectedTreatmentForBooking: initialTreatment,
     setSelectedTreatmentForBooking,
     lockSlot,
@@ -26,7 +29,7 @@ export const BookingView: React.FC = () => {
   const [selectedDate, setSelectedDate] = useState<string>('');
   const [selectedTime, setSelectedTime] = useState<string>('');
   const [selectedTreatment, setSelectedTreatment] = useState<string>(initialTreatment || 'OPD');
-  const [paymentMethod, setPaymentMethod] = useState<'ONLINE' | 'CLINIC'>('ONLINE');
+  const [paymentMethod, setPaymentMethod] = useState<'ONLINE' | 'CLINIC'>('CLINIC');
   const [isVerifyingCaptcha, setIsVerifyingCaptcha] = useState<boolean>(false);
 
   // Custom inputs for first/last name
@@ -176,6 +179,14 @@ export const BookingView: React.FC = () => {
     }
   }, [verifyPayment]);
 
+  // Helper date formatting: "YYYY-MM-DD"
+  const formatDateISO = (d: Date) => {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  };
+
   // Helper date formatting: "Jun 30", "Jul 01"
   const formatDateString = (d: Date) => {
     const month = d.toLocaleDateString('en-US', { month: 'short' });
@@ -183,8 +194,74 @@ export const BookingView: React.FC = () => {
     return `${month} ${dayNum < 10 ? '0' + dayNum : dayNum}`;
   };
 
+  // Single Source of Truth for calculating slot availability on any calendar date
+  const getRemainingSlotsForDate = useCallback((d: Date) => {
+    const iso = formatDateISO(d);
+    const formatted = formatDateString(d);
+
+    const isBlocked = blockedDates.includes(iso) || blockedDates.includes(formatted) || emergencyClosed;
+    if (isBlocked) {
+      return { count: 0, total: 0, isFullyBooked: true, isBlocked: true };
+    }
+
+    // 1. Doctor availability override priority
+    const special = doctorAvailabilities.find(a => a.date === iso || a.date === formatted);
+    const startStr = special ? special.startTime : (clinicConfig.startHour || '09:00');
+    const endStr = special ? special.endTime : (clinicConfig.endHour || '19:30');
+
+    const parseMins = (s: string) => {
+      if (!s) return 0;
+      const parts = s.split(':');
+      return parseInt(parts[0], 10) * 60 + parseInt(parts[1], 10);
+    };
+
+    const startM = parseMins(startStr);
+    const endM = parseMins(endStr);
+    const duration = clinicConfig.slotDuration || 10;
+
+    const bookedSet = new Set(
+      appointments
+        .filter(a => (a.date === iso || a.date === formatted) && a.status !== 'CANCELLED')
+        .map(a => a.startTime)
+    );
+
+    const now = new Date();
+    const isToday = d.getFullYear() === now.getFullYear() &&
+                    d.getMonth() === now.getMonth() &&
+                    d.getDate() === now.getDate();
+    const nowMins = now.getHours() * 60 + now.getMinutes();
+
+    let totalSlots = 0;
+    let availableCount = 0;
+
+    for (let m = startM; m + duration <= endM; m += duration) {
+      totalSlots++;
+      const h = Math.floor(m / 60);
+      const min = m % 60;
+      const ampm = h >= 12 ? 'PM' : 'AM';
+      const displayH = h % 12 || 12;
+      const slotTimeStr = `${displayH.toString().padStart(2, '0')}:${min.toString().padStart(2, '0')} ${ampm}`;
+
+      if (isToday && m <= nowMins) {
+        continue; // Skip past slots today
+      }
+
+      if (!bookedSet.has(slotTimeStr)) {
+        availableCount++;
+      }
+    }
+
+    return {
+      count: availableCount,
+      total: totalSlots,
+      isFullyBooked: availableCount === 0,
+      isBlocked: false
+    };
+  }, [blockedDates, emergencyClosed, doctorAvailabilities, clinicConfig, appointments]);
+
   // Calendar logic for displaying monthly grids
   const [currentMonth, setCurrentMonth] = useState<Date>(() => new Date());
+  const [hoveredDateStr, setHoveredDateStr] = useState<string | null>(null);
 
   const daysInGrid = useMemo(() => {
     const year = currentMonth.getFullYear();
@@ -221,25 +298,24 @@ export const BookingView: React.FC = () => {
 
     if (diffDays < 0 || diffDays > 30) return false;
 
+    const iso = formatDateISO(d);
     const formatted = formatDateString(d);
-    return !blockedDates.includes(formatted);
+    if (blockedDates.includes(iso) || blockedDates.includes(formatted) || emergencyClosed) return false;
+
+    const slotInfo = getRemainingSlotsForDate(d);
+    if (slotInfo.isFullyBooked) return false;
+
+    return true;
   };
 
-  // Pre-generate hours slots
-  const generatedTimeSlots = useMemo(() => {
-    const parse = (s: string) => parseInt(s.split(':')[0]) * 60 + parseInt(s.split(':')[1]);
-    let current = parse(clinicConfig.startHour);
-    const end = parse(clinicConfig.endHour);
-    const slots = [];
-    while (current + clinicConfig.slotDuration <= end) {
-      const h = Math.floor(current / 60);
-      const m = current % 60;
-      const ampm = h >= 12 ? 'PM' : 'AM';
-      slots.push(`${(h > 12 ? h - 12 : h || 12).toString().padStart(2, '0')}:${m.toString().padStart(2, '0')} ${ampm}`);
-      current += clinicConfig.slotDuration;
-    }
-    return slots;
-  }, [clinicConfig]);
+  // Human-readable display of the selected date ("Sep 26, 2026") derived from ISO selectedDate
+  const selectedDateDisplay = useMemo(() => {
+    if (!selectedDate) return '';
+    // selectedDate is "YYYY-MM-DD"; parse it without timezone shift
+    const [y, mo, d] = selectedDate.split('-').map(Number);
+    const dt = new Date(y, mo - 1, d);
+    return dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  }, [selectedDate]);
 
   const handleSelectTime = async (time: string) => {
     try {
@@ -302,8 +378,8 @@ export const BookingView: React.FC = () => {
           return;
         }
 
-        // Proceed to payment method selection directly (no Google login required)
-        setStep(4);
+        // Proceed to order verification directly (skip payment)
+        setStep(5);
       } catch (err) {
         setFormErrors('Security validation failed or network connection error. Please try again.');
       } finally {
@@ -315,44 +391,26 @@ export const BookingView: React.FC = () => {
   };
 
   const handleCompleteBooking = async () => {
-    if (paymentMethod === 'ONLINE') {
-      const res = await initiatePayment({
-        date: selectedDate, startTime: selectedTime,
-        patientData: {
-          ...formData,
-          patientName: formData.name,
-          age: parseInt(formData.age || '25'),
-          treatment: selectedTreatment,
-          paymentMethod: 'ONLINE'
-        }
+    // Book directly without payment
+    try {
+      const res = await addAppointment({
+        date: selectedDate,
+        time: selectedTime,
+        ...formData,
+        patientName: formData.name,
+        age: parseInt(formData.age || '25'),
+        treatment: selectedTreatment,
+        paymentMethod: 'CLINIC',
+        status: 'PENDING',
+        paymentStatus: 'Pending'
       });
-      if (res.success && res.longurl) {
-        window.location.href = res.longurl;
+      if (res.appointment) {
+        setStep(6); // Success Step (Step 6)
       } else {
-        alert(res.error || 'Failed to initiate online payment.');
+        alert(res.message || 'Booking confirmation failed.');
       }
-    } else {
-      // Pay at Clinic flow: Skip payment gateway and directly book
-      try {
-        const res = await addAppointment({
-          date: selectedDate,
-          time: selectedTime,
-          ...formData,
-          patientName: formData.name,
-          age: parseInt(formData.age || '25'),
-          treatment: selectedTreatment,
-          paymentMethod: 'CLINIC',
-          status: 'PENDING',
-          paymentStatus: 'Pending'
-        });
-        if (res.appointment) {
-          setStep(6); // Success Step (Step 6)
-        } else {
-          alert(res.message || 'Booking confirmation failed.');
-        }
-      } catch (err) {
-        alert('Booking connection failed. Please try again.');
-      }
+    } catch (err) {
+      alert('Booking connection failed. Please try again.');
     }
   };
 
@@ -523,30 +581,54 @@ export const BookingView: React.FC = () => {
                       }
 
                       const formatted = formatDateString(dateObj);
+                      const isoDate = formatDateISO(dateObj);
                       const selectable = isDateSelectable(dateObj);
-                      const isPicked = selectedDate === formatted;
+                      const isPicked = selectedDate === isoDate;
+                      const slotInfo = getRemainingSlotsForDate(dateObj);
+                      const isHovered = hoveredDateStr === formatted;
 
                       return (
-                        <button
-                          key={idx}
-                          disabled={!selectable}
-                          onClick={() => {
-                            setSelectedDate(formatted);
-                            setSelectedTime(''); // Reset selected time
-                          }}
-                          className={`aspect-square flex flex-col items-center justify-center text-xs font-bold transition-all relative ${!selectable
-                            ? 'text-neutral-200 cursor-not-allowed'
-                            : isPicked
-                              ? 'bg-[#8A256E] text-white rounded-full'
-                              : 'text-neutral-700 hover:bg-purple-50/50'
-                            }`}
-                        >
-                          <span>{dateObj.getDate()}</span>
-                          {/* Green underline for availability indicator */}
-                          {selectable && !isPicked && (
-                            <div className="absolute bottom-1.5 w-4 h-0.5 bg-emerald-500 rounded-full" />
+                        <div key={idx} className="relative">
+                          <button
+                            disabled={!selectable}
+                            onMouseEnter={() => setHoveredDateStr(formatted)}
+                            onMouseLeave={() => setHoveredDateStr(null)}
+                            onTouchStart={() => setHoveredDateStr(prev => prev === formatted ? null : formatted)}
+                            onClick={() => {
+                              setSelectedDate(isoDate); // Store as ISO (YYYY-MM-DD) for API calls
+                              setSelectedTime(''); // Reset selected time
+                            }}
+                            className={`w-full aspect-square flex flex-col items-center justify-center text-xs font-bold transition-all relative ${!selectable
+                              ? 'text-neutral-300 bg-neutral-50/50 cursor-not-allowed rounded-full'
+                              : isPicked
+                                ? 'bg-[#8A256E] text-white rounded-full shadow-md'
+                                : 'text-neutral-700 hover:bg-purple-50/70 rounded-full'
+                              }`}
+                          >
+                            <span>{dateObj.getDate()}</span>
+                            {/* Green underline for availability indicator */}
+                            {selectable && !isPicked && (
+                              <div className="absolute bottom-1.5 w-4 h-0.5 bg-emerald-500 rounded-full" />
+                            )}
+                          </button>
+
+                          {/* Hover / Tap Tooltip */}
+                          {isHovered && (
+                            <div className="absolute bottom-full mb-2 left-1/2 -translate-x-1/2 z-40 pointer-events-none">
+                              <div className="bg-neutral-900 text-white text-[10px] font-bold px-3 py-1.5 rounded-xl shadow-xl border border-white/10 flex items-center gap-1.5 whitespace-nowrap">
+                                <div className={`w-1.5 h-1.5 rounded-full ${slotInfo.count > 0 ? 'bg-emerald-400 animate-pulse' : 'bg-rose-400'}`} />
+                                <span>
+                                  {slotInfo.isBlocked
+                                    ? 'Date Blocked'
+                                    : slotInfo.isFullyBooked
+                                    ? 'Fully booked'
+                                    : `${slotInfo.count} slots available`}
+                                </span>
+                              </div>
+                              <div className="w-2 h-2 bg-neutral-900 rotate-45 mx-auto -mt-1" />
+                            </div>
                           )}
-                        </button>
+                        </div>
                       );
                     })}
                   </div>
@@ -554,7 +636,7 @@ export const BookingView: React.FC = () => {
                   {/* Time Slot Picker Under Calendar */}
                   {selectedDate && (
                     <div ref={timeSlotSectionRef} className="space-y-4 pt-4 border-t border-neutral-100 scroll-mt-4">
-                      <p className="text-xs font-bold text-neutral-500">Pick a slot for <span className="underline text-[#8A256E]">{selectedDate}</span></p>
+                      <p className="text-xs font-bold text-neutral-500">Pick a slot for <span className="underline text-[#8A256E]">{selectedDateDisplay}</span></p>
 
                       {isLoadingSlots ? (
                         <div className="text-xs text-neutral-400 font-bold py-4">Loading available times...</div>
@@ -769,7 +851,7 @@ export const BookingView: React.FC = () => {
                     {/* OPD details header summary */}
                     <div>
                       <h4 className="font-bold text-neutral-900 text-md">{selectedTreatment}</h4>
-                      <p className="text-xs text-neutral-400 font-medium mt-1">{selectedDate}, {selectedTime}</p>
+                      <p className="text-xs text-neutral-400 font-medium mt-1">{selectedDateDisplay}, {selectedTime}</p>
                     </div>
 
                     <div className="grid grid-cols-2 gap-6 pt-4 border-t border-neutral-100">
@@ -809,19 +891,13 @@ export const BookingView: React.FC = () => {
 
                     </div>
 
-                    {/* Payment Method details */}
+                    {/* Payment Method details removed */}
                     <div className="pt-4 border-t border-neutral-100 space-y-2">
-                      <p className="text-[10px] font-bold text-neutral-400 uppercase tracking-widest">Payment Method</p>
+                      <p className="text-[10px] font-bold text-neutral-400 uppercase tracking-widest">Payment</p>
                       <div className="flex items-center gap-2">
-                        {paymentMethod === 'ONLINE' ? (
-                          <span className="text-xs font-bold text-purple-700 bg-purple-50 border border-purple-200 px-3 py-1.5 rounded-xl flex items-center gap-1.5">
-                            <span className="material-symbols-outlined text-sm text-[#8A256E]">check_circle</span> Paid Online (via Gateway)
-                          </span>
-                        ) : (
                           <span className="text-xs font-bold text-amber-700 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-xl flex items-center gap-1.5">
                             <span className="material-symbols-outlined text-sm text-amber-600">schedule</span> Pay at Clinic (Collect in person)
                           </span>
-                        )}
                       </div>
                     </div>
 
@@ -829,7 +905,7 @@ export const BookingView: React.FC = () => {
 
                   <div className="flex justify-between items-center pt-8 border-t border-neutral-100">
                     <button
-                      onClick={() => setStep(4)}
+                      onClick={() => setStep(3)}
                       className="text-xs font-bold text-neutral-400 hover:text-neutral-700 flex items-center gap-1"
                     >
                       <span className="material-symbols-outlined text-sm">arrow_back</span> Back
@@ -880,7 +956,7 @@ export const BookingView: React.FC = () => {
                   <p className="text-sm font-bold text-neutral-800">{selectedTreatment}</p>
                   {selectedDate && (
                     <p className="text-[10px] text-purple-700 font-bold uppercase tracking-wide">
-                      {selectedDate} {selectedTime ? `, ${selectedTime}` : ''}
+                      {selectedDateDisplay} {selectedTime ? `, ${selectedTime}` : ''}
                     </p>
                   )}
                   {step >= 5 && (
@@ -888,7 +964,7 @@ export const BookingView: React.FC = () => {
                   )}
                   {step >= 4 && (
                     <p className="text-[10px] font-bold mt-2 text-[#8A256E]">
-                      Method: {paymentMethod === 'ONLINE' ? 'Online' : 'At Clinic'}
+                      Method: At Clinic
                     </p>
                   )}
                 </div>
