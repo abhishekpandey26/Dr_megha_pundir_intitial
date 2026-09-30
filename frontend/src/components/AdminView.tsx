@@ -226,6 +226,21 @@ export const AdminView: React.FC = () => {
   const [editingPhoto, setEditingPhoto] = useState<any>(null);
   const [newPhoto, setNewPhoto] = useState({ title: '', treatment: 'Skin Treatment', beforeUrl: '', afterUrl: '', description: '', order: 0 });
 
+  // Before & After upload state
+  const [baUploadMode, setBaUploadMode] = useState<'file' | 'url'>('file');
+  const [baBeforeFile, setBaBeforeFile]   = useState<File | null>(null);
+  const [baAfterFile,  setBaAfterFile]    = useState<File | null>(null);
+  const [baBeforePreview, setBaBeforePreview] = useState<string | null>(null);
+  const [baAfterPreview,  setBaAfterPreview]  = useState<string | null>(null);
+  const [baUploading, setBaUploading] = useState(false);
+
+  const clearBaFiles = () => {
+    if (baBeforePreview) URL.revokeObjectURL(baBeforePreview);
+    if (baAfterPreview)  URL.revokeObjectURL(baAfterPreview);
+    setBaBeforeFile(null); setBaAfterFile(null);
+    setBaBeforePreview(null); setBaAfterPreview(null);
+  };
+
   // Instagram Feed States
   const [instagramPosts, setInstagramPosts] = useState<any[]>([]);
   const [instagramUrlInput, setInstagramUrlInput] = useState('');
@@ -1517,33 +1532,103 @@ export const AdminView: React.FC = () => {
 
                   {/* Upload Form */}
                   <div className="bg-white p-8 rounded-[32px] border border-neutral-100 shadow-sm space-y-6">
-                    <h4 className="font-serif text-lg font-bold text-neutral-900 border-b border-neutral-100 pb-3">Upload New Transformation</h4>
-                    <form onSubmit={async (e) => {
-                      e.preventDefault();
-                      const form = e.currentTarget;
-                      const fd = new FormData(form);
-                      const title = fd.get('title') as string;
-                      const treatment = fd.get('treatment') as string;
-                      const beforeUrl = fd.get('beforeUrl') as string;
-                      const afterUrl = fd.get('afterUrl') as string;
+                    <div className="flex items-center justify-between border-b border-neutral-100 pb-3">
+                      <h4 className="font-serif text-lg font-bold text-neutral-900">Upload New Transformation</h4>
+                      {/* Mode toggle */}
+                      <div className="flex items-center gap-1 bg-neutral-100 rounded-xl p-1">
+                        <button
+                          type="button"
+                          onClick={() => { setBaUploadMode('file'); clearBaFiles(); }}
+                          className={`px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all ${
+                            baUploadMode === 'file'
+                              ? 'bg-white text-emerald-900 shadow-sm'
+                              : 'text-neutral-400 hover:text-neutral-700'
+                          }`}
+                        >
+                          Upload
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setBaUploadMode('url')}
+                          className={`px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all ${
+                            baUploadMode === 'url'
+                              ? 'bg-white text-emerald-900 shadow-sm'
+                              : 'text-neutral-400 hover:text-neutral-700'
+                          }`}
+                        >
+                          URL
+                        </button>
+                      </div>
+                    </div>
 
-                      if (!title || !treatment || !beforeUrl || !afterUrl) {
-                        return triggerToast('Please fill all fields', 'error');
-                      }
+                    <form
+                      id="ba-upload-form"
+                      onSubmit={async (e) => {
+                        e.preventDefault();
+                        const form = e.currentTarget;
+                        const fd = new FormData(form);
+                        const title     = (fd.get('title') as string || '').trim();
+                        const treatment = (fd.get('treatment') as string || '').trim();
 
-                      const isValidUrl = (url: string) => /^https?:\/\/.+/.test(url);
-                      if (!isValidUrl(beforeUrl) || !isValidUrl(afterUrl)) {
-                        return triggerToast('Before and After images must be valid URLs starting with http:// or https://', 'error');
-                      }
+                        if (!title)     return triggerToast('Please enter a case title', 'error');
+                        if (!treatment) return triggerToast('Please select a treatment category', 'error');
 
-                      await addBeforeAfter({ title, treatment, beforeUrl, afterUrl });
-                      form.reset();
-                      triggerToast('Transformation added successfully!');
-                    }} className="space-y-4">
+                        if (baUploadMode === 'file') {
+                          // --- FILE UPLOAD PATH ---
+                          if (!baBeforeFile) return triggerToast('Please select a Before image', 'error');
+                          if (!baAfterFile)  return triggerToast('Please select an After image', 'error');
+
+                          const uploadFd = new FormData();
+                          uploadFd.append('title', title);
+                          uploadFd.append('treatment', treatment);
+                          uploadFd.append('beforeImage', baBeforeFile);
+                          uploadFd.append('afterImage',  baAfterFile);
+
+                          try {
+                            setBaUploading(true);
+                            await addBeforeAfter(uploadFd);
+                            clearBaFiles();
+                            form.reset();
+                            triggerToast('Transformation uploaded successfully!');
+                          } catch {
+                            triggerToast('Upload failed. Please try again.', 'error');
+                          } finally {
+                            setBaUploading(false);
+                          }
+                        } else {
+                          // --- URL PATH (legacy) ---
+                          const beforeUrl = (fd.get('beforeUrl') as string || '').trim();
+                          const afterUrl  = (fd.get('afterUrl')  as string || '').trim();
+                          const isValidUrl = (u: string) => /^https?:\/\/.+/.test(u);
+                          if (!beforeUrl || !afterUrl) return triggerToast('Please fill in both image URLs', 'error');
+                          if (!isValidUrl(beforeUrl) || !isValidUrl(afterUrl))
+                            return triggerToast('URLs must start with http:// or https://', 'error');
+
+                          try {
+                            setBaUploading(true);
+                            await addBeforeAfter({ title, treatment, beforeUrl, afterUrl });
+                            form.reset();
+                            triggerToast('Transformation added successfully!');
+                          } catch {
+                            triggerToast('Failed to add transformation.', 'error');
+                          } finally {
+                            setBaUploading(false);
+                          }
+                        }
+                      }}
+                      className="space-y-4"
+                    >
+                      {/* Title */}
                       <div className="space-y-2">
                         <label className="text-[10px] font-bold uppercase tracking-widest text-neutral-400">Case Title</label>
-                        <input type="text" name="title" required className="w-full bg-neutral-50 border-none rounded-xl py-3 px-4 text-xs font-medium outline-none focus:ring-2 focus:ring-emerald-950/5" placeholder="e.g. 4 Weeks Acne Treatment" />
+                        <input
+                          type="text" name="title" required
+                          className="w-full bg-neutral-50 border-none rounded-xl py-3 px-4 text-xs font-medium outline-none focus:ring-2 focus:ring-emerald-950/5"
+                          placeholder="e.g. 4 Weeks Acne Treatment"
+                        />
                       </div>
+
+                      {/* Treatment */}
                       <div className="space-y-2">
                         <label className="text-[10px] font-bold uppercase tracking-widest text-neutral-400">Treatment Category</label>
                         <select name="treatment" required className="w-full bg-neutral-50 border-none rounded-xl py-3 px-4 text-xs font-medium outline-none focus:ring-2 focus:ring-emerald-950/5 cursor-pointer">
@@ -1553,16 +1638,127 @@ export const AdminView: React.FC = () => {
                           <option value="Medical Consult">Medical Consult</option>
                         </select>
                       </div>
-                      <div className="space-y-2">
-                        <label className="text-[10px] font-bold uppercase tracking-widest text-neutral-400">Before Image URL</label>
-                        <input type="url" name="beforeUrl" required className="w-full bg-neutral-50 border-none rounded-xl py-3 px-4 text-xs font-medium outline-none focus:ring-2 focus:ring-emerald-950/5" placeholder="https://..." />
-                      </div>
-                      <div className="space-y-2">
-                        <label className="text-[10px] font-bold uppercase tracking-widest text-neutral-400">After Image URL</label>
-                        <input type="url" name="afterUrl" required className="w-full bg-neutral-50 border-none rounded-xl py-3 px-4 text-xs font-medium outline-none focus:ring-2 focus:ring-emerald-950/5" placeholder="https://..." />
-                      </div>
-                      <button type="submit" className="w-full bg-emerald-900 text-white py-3.5 rounded-xl font-bold text-[10px] uppercase tracking-widest hover:bg-emerald-950 transition-all cursor-pointer">
-                        Add to Gallery
+
+                      {/* ── FILE UPLOAD MODE ── */}
+                      {baUploadMode === 'file' && (
+                        <div className="grid grid-cols-2 gap-3">
+                          {/* Before image picker */}
+                          {(['before', 'after'] as const).map((side) => {
+                            const preview = side === 'before' ? baBeforePreview : baAfterPreview;
+                            const label   = side === 'before' ? 'Before Image' : 'After Image';
+                            const accent  = side === 'before' ? 'emerald-950' : 'emerald-600';
+                            return (
+                              <div key={side} className="space-y-1.5">
+                                <label className="text-[10px] font-bold uppercase tracking-widest text-neutral-400">{label}</label>
+                                <label
+                                  className={`relative flex flex-col items-center justify-center w-full aspect-square rounded-2xl border-2 border-dashed cursor-pointer overflow-hidden transition-all ${
+                                    preview
+                                      ? 'border-transparent'
+                                      : `border-neutral-200 hover:border-${accent}/40 hover:bg-neutral-50`
+                                  }`}
+                                >
+                                  {preview ? (
+                                    <>
+                                      <img
+                                        src={preview}
+                                        alt={label}
+                                        className="absolute inset-0 w-full h-full object-cover"
+                                      />
+                                      {/* Overlay on hover */}
+                                      <div className="absolute inset-0 bg-black/40 opacity-0 hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-1">
+                                        <span className="material-symbols-outlined text-white text-2xl">swap_horiz</span>
+                                        <span className="text-white text-[9px] font-bold uppercase tracking-wider">Change</span>
+                                      </div>
+                                    </>
+                                  ) : (
+                                    <div className="flex flex-col items-center gap-2 p-3 text-center">
+                                      <span className="material-symbols-outlined text-neutral-300 text-3xl">add_photo_alternate</span>
+                                      <span className="text-[9px] font-bold uppercase tracking-wider text-neutral-400">Tap to choose</span>
+                                      <span className="text-[8px] text-neutral-300 font-medium">JPG · PNG · WEBP</span>
+                                    </div>
+                                  )}
+                                  <input
+                                    type="file"
+                                    accept="image/jpeg,image/png,image/webp"
+                                    className="sr-only"
+                                    onChange={(ev) => {
+                                      const file = ev.target.files?.[0];
+                                      if (!file) return;
+                                      const url = URL.createObjectURL(file);
+                                      if (side === 'before') {
+                                        if (baBeforePreview) URL.revokeObjectURL(baBeforePreview);
+                                        setBaBeforeFile(file);
+                                        setBaBeforePreview(url);
+                                      } else {
+                                        if (baAfterPreview) URL.revokeObjectURL(baAfterPreview);
+                                        setBaAfterFile(file);
+                                        setBaAfterPreview(url);
+                                      }
+                                      ev.target.value = ''; // allow re-picking same file
+                                    }}
+                                  />
+                                </label>
+                                {preview && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      if (side === 'before') {
+                                        URL.revokeObjectURL(baBeforePreview!);
+                                        setBaBeforeFile(null); setBaBeforePreview(null);
+                                      } else {
+                                        URL.revokeObjectURL(baAfterPreview!);
+                                        setBaAfterFile(null); setBaAfterPreview(null);
+                                      }
+                                    }}
+                                    className="w-full text-[9px] font-bold uppercase tracking-wider text-rose-500 hover:text-rose-700 transition-colors py-0.5"
+                                  >
+                                    Remove
+                                  </button>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+
+                      {/* ── URL MODE ── */}
+                      {baUploadMode === 'url' && (
+                        <>
+                          <div className="space-y-2">
+                            <label className="text-[10px] font-bold uppercase tracking-widest text-neutral-400">Before Image URL</label>
+                            <input
+                              type="url" name="beforeUrl"
+                              className="w-full bg-neutral-50 border-none rounded-xl py-3 px-4 text-xs font-medium outline-none focus:ring-2 focus:ring-emerald-950/5"
+                              placeholder="https://..."
+                            />
+                          </div>
+                          <div className="space-y-2">
+                            <label className="text-[10px] font-bold uppercase tracking-widest text-neutral-400">After Image URL</label>
+                            <input
+                              type="url" name="afterUrl"
+                              className="w-full bg-neutral-50 border-none rounded-xl py-3 px-4 text-xs font-medium outline-none focus:ring-2 focus:ring-emerald-950/5"
+                              placeholder="https://..."
+                            />
+                          </div>
+                        </>
+                      )}
+
+                      <button
+                        type="submit"
+                        disabled={baUploading}
+                        className="w-full bg-emerald-900 text-white py-3.5 rounded-xl font-bold text-[10px] uppercase tracking-widest hover:bg-emerald-950 transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                      >
+                        {baUploading ? (
+                          <>
+                            <svg className="w-3.5 h-3.5 animate-spin" viewBox="0 0 24 24" fill="none">
+                              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
+                            </svg>
+                            Uploading…
+                          </>
+                        ) : (
+                          baUploadMode === 'file' ? 'Upload to Gallery' : 'Add to Gallery'
+                        )}
                       </button>
                     </form>
                   </div>

@@ -1,6 +1,15 @@
 const express = require('express');
 const router = express.Router();
+const multer = require('multer');
 const BeforeAfterItem = require('../models/BeforeAfterItem');
+const { cloudinary, createCloudinaryStorage } = require('../utils/cloudinary');
+
+// ---------------------------------------------------------------------------
+// Multer / Cloudinary setup for direct image uploads (Android Admin App)
+// Follows the SAME pattern as galleryRoutes.js — reuses createCloudinaryStorage
+// ---------------------------------------------------------------------------
+const storage = createCloudinaryStorage('dermelixir_beforeafter');
+const upload = multer({ storage, limits: { fileSize: 50 * 1024 * 1024 } }); // 50 MB — matches Gallery limit
 
 // GET all items
 router.get('/', async (req, res) => {
@@ -40,7 +49,65 @@ router.get('/', async (req, res) => {
   }
 });
 
-// POST a new item (Admin)
+// ---------------------------------------------------------------------------
+// NEW: POST /api/beforeafter/upload
+// Multipart image upload for Android Admin App.
+// Accepts: beforeImage (file) + afterImage (file) + title + treatment (text).
+// Existing POST /api/beforeafter (JSON URL-based) is NOT changed.
+// ---------------------------------------------------------------------------
+router.post(
+  '/upload',
+  upload.fields([
+    { name: 'beforeImage', maxCount: 1 },
+    { name: 'afterImage', maxCount: 1 }
+  ]),
+  async (req, res) => {
+    const { title, treatment } = req.body;
+
+    // --- Field validation ---
+    if (!title) {
+      return res.status(400).json({ error: 'Title is required' });
+    }
+    if (!treatment) {
+      return res.status(400).json({ error: 'Treatment is required' });
+    }
+    if (!req.files || !req.files['beforeImage'] || req.files['beforeImage'].length === 0) {
+      return res.status(400).json({ error: 'Before image is required' });
+    }
+    if (!req.files || !req.files['afterImage'] || req.files['afterImage'].length === 0) {
+      return res.status(400).json({ error: 'After image is required' });
+    }
+
+    // multer-storage-cloudinary uploads both files before this handler runs.
+    // req.files['beforeImage'][0].path  → Cloudinary secure_url
+    // req.files['afterImage'][0].path   → Cloudinary secure_url
+    const beforeUrl = req.files['beforeImage'][0].path;
+    const afterUrl  = req.files['afterImage'][0].path;
+
+    try {
+      const newItem = await BeforeAfterItem.create({ title, treatment, beforeUrl, afterUrl });
+      return res.status(201).json({
+        message: 'Before & After added successfully',
+        beforeAfter: newItem
+      });
+    } catch (err) {
+      // DB creation failed — clean up both Cloudinary uploads to avoid orphaned files.
+      // cloudinary.uploader.destroy expects the public_id (not the full URL).
+      try {
+        const beforePublicId = req.files['beforeImage'][0].filename;
+        const afterPublicId  = req.files['afterImage'][0].filename;
+        if (beforePublicId) await cloudinary.uploader.destroy(beforePublicId);
+        if (afterPublicId)  await cloudinary.uploader.destroy(afterPublicId);
+      } catch (_cleanupErr) {
+        // Cleanup best-effort — log but don't mask original error
+        console.error('Cloudinary cleanup failed after DB error:', _cleanupErr.message);
+      }
+      return res.status(500).json({ error: err.message });
+    }
+  }
+);
+
+// POST a new item (Admin) — JSON URL-based — UNCHANGED
 router.post('/', async (req, res) => {
   const { title, treatment, beforeUrl, afterUrl } = req.body;
   

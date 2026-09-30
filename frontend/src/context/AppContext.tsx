@@ -50,7 +50,7 @@ interface AppContextProps {
   initiatePayment: (data: any) => Promise<any>;
   verifyPayment: (paymentId: string, paymentRequestId: string, appointmentId: string) => Promise<any>;
   beforeAfterItems: BeforeAfterItem[];
-  addBeforeAfter: (item: Omit<BeforeAfterItem, '_id'>) => Promise<void>;
+  addBeforeAfter: (item: Omit<BeforeAfterItem, '_id'> | FormData) => Promise<void>;
   deleteBeforeAfter: (id: string) => Promise<void>;
   skinLeads: SkinLead[];
   fetchSkinLeads: () => Promise<void>;
@@ -384,12 +384,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     localStorage.setItem('dermelixir_emergency_closed', String(closed));
   };
 
-  const addBeforeAfter = async (item: Omit<BeforeAfterItem, '_id'>) => {
-    await fetch(`${API_BASE}/beforeafter`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(item)
-    });
+  const addBeforeAfter = async (item: Omit<BeforeAfterItem, '_id'> | FormData) => {
+    if (item instanceof FormData) {
+      // Multipart upload → POST /api/beforeafter/upload (Cloudinary-backed)
+      await fetch(`${API_BASE}/beforeafter/upload`, {
+        method: 'POST',
+        body: item   // browser sets Content-Type: multipart/form-data automatically
+      });
+    } else {
+      // Legacy URL-based → POST /api/beforeafter
+      await fetch(`${API_BASE}/beforeafter`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(item)
+      });
+    }
     const res = await fetch(`${API_BASE}/beforeafter`);
     setBeforeAfterItems(await res.json());
   };

@@ -19,7 +19,7 @@ export const SkinAnalyzer: React.FC = () => {
   const [primaryConcern, setPrimaryConcern] = useState<string>('Acne');
   
   // Lead Details State
-  const [leadForm, setLeadForm] = useState({ name: '', email: '', mobile: '', age: '25' });
+  const [leadForm, setLeadForm] = useState({ name: '', email: '', mobile: '', age: '' });
   const [formError, setFormError] = useState<string>('');
   const [fieldErrors, setFieldErrors] = useState<{ [key: string]: string }>({});
 
@@ -218,7 +218,7 @@ export const SkinAnalyzer: React.FC = () => {
   const resetAnalyzer = () => {
     setCapturedImage(null);
     setScreen('intro');
-    setLeadForm({ name: '', email: '', mobile: '', age: '25' });
+    setLeadForm({ name: '', email: '', mobile: '', age: '' });
     setFieldErrors({});
     setFormError('');
   };
@@ -467,6 +467,9 @@ export const SkinAnalyzer: React.FC = () => {
                     <input 
                       type="number" 
                       value={leadForm.age} 
+                      placeholder="Enter age..."
+                      min={1}
+                      max={120}
                       onChange={e => {
                         setLeadForm({...leadForm, age: e.target.value});
                         if (fieldErrors.age) setFieldErrors(prev => ({...prev, age: ''}));
