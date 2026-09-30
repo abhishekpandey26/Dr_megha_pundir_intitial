@@ -14,35 +14,37 @@ const upload = multer({ storage, limits: { fileSize: 50 * 1024 * 1024 } }); // 5
 // GET all items
 router.get('/', async (req, res) => {
   try {
-    let items = await BeforeAfterItem.find().sort({ createdAt: -1 });
-    
-    // Auto-seed default transformations if database is empty
+    const items = await BeforeAfterItem.find().sort({ createdAt: -1 });
+
+    // If no real items exist yet, return in-memory demo fallback (NOT saved to DB).
+    // The moment the admin uploads one real item, these demos disappear automatically.
     if (items.length === 0) {
       const defaults = [
         {
+          _id: 'seed-1',
           title: 'Severe Vulgaris Resolution',
           treatment: 'Acne Therapy',
           beforeUrl: 'https://images.unsplash.com/photo-1590439471364-192aa70c0b53?auto=format&fit=crop&q=80&w=600',
           afterUrl: 'https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?auto=format&fit=crop&q=80&w=600'
         },
         {
+          _id: 'seed-2',
           title: 'Epidermal Pigment Smoothing',
           treatment: 'Laser Resurfacing',
           beforeUrl: 'https://images.unsplash.com/photo-1512290923902-8a9f81dc236c?auto=format&fit=crop&q=80&w=600',
           afterUrl: 'https://images.unsplash.com/photo-1616683693504-3ea7e9ad6fec?auto=format&fit=crop&q=80&w=600'
         },
         {
+          _id: 'seed-3',
           title: 'Follicular Density Restored',
           treatment: 'Hair Restoration',
           beforeUrl: 'https://images.unsplash.com/photo-1527891751199-7225231a68dd?auto=format&fit=crop&q=80&w=600',
           afterUrl: 'https://images.unsplash.com/photo-1566275529824-cca6d00a250f?auto=format&fit=crop&q=80&w=600'
         }
       ];
-      items = await BeforeAfterItem.insertMany(defaults);
-      // Sort them again
-      items.sort((a, b) => b.createdAt - a.createdAt);
+      return res.json(defaults); // Return but do NOT insert into DB
     }
-    
+
     res.json(items);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -131,6 +133,27 @@ router.delete('/:id', async (req, res) => {
       return res.status(404).json({ error: 'Transformation item not found' });
     }
     res.json({ message: 'Transformation record deleted successfully' });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ONE-TIME CLEANUP: DELETE /api/beforeafter/cleanup-seeds
+// Removes the 3 demo seed items that were permanently inserted into MongoDB
+// before the seeding logic was fixed to in-memory-only.
+// Safe to call multiple times. Can be removed after first successful run.
+router.delete('/cleanup-seeds', async (req, res) => {
+  try {
+    const seedTitles = [
+      'Severe Vulgaris Resolution',
+      'Epidermal Pigment Smoothing',
+      'Follicular Density Restored'
+    ];
+    const result = await BeforeAfterItem.deleteMany({ title: { $in: seedTitles } });
+    res.json({
+      message: `Seed cleanup complete. ${result.deletedCount} seed item(s) removed.`,
+      deletedCount: result.deletedCount
+    });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

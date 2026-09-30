@@ -21,7 +21,7 @@ const getMediaUrl = (url: string) => {
   return url;
 };
 
-const fallbackPhotoTestimonials = [
+const fallbackBeforeAfter = [
   {
     _id: 'fallback-1',
     title: 'Severe Vulgaris Resolution',
@@ -332,7 +332,8 @@ export const LandingView: React.FC = () => {
     currentPatient,
     blogs,
     videoTestimonials,
-    photoTestimonials
+    photoTestimonials,
+    beforeAfterItems
   } = useApp();
   const navigate = useNavigate();
   const [activeFaq, setActiveFaq] = useState<number | null>(null);
@@ -2175,7 +2176,7 @@ export const LandingView: React.FC = () => {
             whileInView="show"
             viewport={{ once: false, amount: 0.2 }}
           >
-            {(photoTestimonials.length > 0 ? photoTestimonials : fallbackPhotoTestimonials)
+            {(beforeAfterItems.length > 0 ? beforeAfterItems : fallbackBeforeAfter)
               .slice(0, 3)
               .map((item, idx) => (
                 <motion.div
