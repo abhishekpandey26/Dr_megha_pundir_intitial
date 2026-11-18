@@ -59,7 +59,7 @@ const getMediaUrl = (url: string) => {
   return url;
 };
 
-export const AdminView: React.FC = () => {
+export const AdminView: React.FC<{ isEditor?: boolean }> = ({ isEditor = false }) => {
   const {
     appointments,
     fetchAppointments,
@@ -115,11 +115,24 @@ export const AdminView: React.FC = () => {
   // Navigation State
   const [activeTab, setActiveTab] = useState<'dashboard' | 'appointments' | 'schedule' | 'gallery' | 'beforeafter' | 'skinleads' | 'insights' | 'settings' | 'blogs' | 'testimonials' | 'instagram'>(() => {
     const hash = window.location.hash.replace('#', '');
+    if (isEditor) {
+      if (['blogs', 'beforeafter', 'gallery'].includes(hash)) {
+        return hash as any;
+      }
+      return 'blogs';
+    }
     if (['dashboard', 'appointments', 'schedule', 'gallery', 'beforeafter', 'skinleads', 'insights', 'settings', 'blogs', 'testimonials', 'instagram'].includes(hash)) {
       return hash as any;
     }
     return 'dashboard';
   });
+
+  // Guard to ensure editor only stays in authorized tabs
+  useEffect(() => {
+    if (isEditor && !['blogs', 'beforeafter', 'gallery'].includes(activeTab)) {
+      setActiveTab('blogs');
+    }
+  }, [isEditor, activeTab]);
 
   useEffect(() => {
     window.location.hash = activeTab;
@@ -130,6 +143,10 @@ export const AdminView: React.FC = () => {
   const [analyticsLoading, setAnalyticsLoading] = useState(true);
 
   useEffect(() => {
+    if (isEditor) {
+      setAnalyticsLoading(false);
+      return;
+    }
     const fetchAnalytics = async () => {
       try {
         const res = await fetch(`${API_BASE}/analytics/overview`);
@@ -144,7 +161,7 @@ export const AdminView: React.FC = () => {
     fetchAnalytics();
     const interval = setInterval(fetchAnalytics, 30000); // refresh every 30s
     return () => clearInterval(interval);
-  }, []);
+  }, [isEditor]);
 
   // Pagination & Filter State
   const [currentPage, setCurrentPage] = useState(1);
@@ -228,15 +245,15 @@ export const AdminView: React.FC = () => {
 
   // Before & After upload state
   const [baUploadMode, setBaUploadMode] = useState<'file' | 'url'>('file');
-  const [baBeforeFile, setBaBeforeFile]   = useState<File | null>(null);
-  const [baAfterFile,  setBaAfterFile]    = useState<File | null>(null);
+  const [baBeforeFile, setBaBeforeFile] = useState<File | null>(null);
+  const [baAfterFile, setBaAfterFile] = useState<File | null>(null);
   const [baBeforePreview, setBaBeforePreview] = useState<string | null>(null);
-  const [baAfterPreview,  setBaAfterPreview]  = useState<string | null>(null);
+  const [baAfterPreview, setBaAfterPreview] = useState<string | null>(null);
   const [baUploading, setBaUploading] = useState(false);
 
   const clearBaFiles = () => {
     if (baBeforePreview) URL.revokeObjectURL(baBeforePreview);
-    if (baAfterPreview)  URL.revokeObjectURL(baAfterPreview);
+    if (baAfterPreview) URL.revokeObjectURL(baAfterPreview);
     setBaBeforeFile(null); setBaAfterFile(null);
     setBaBeforePreview(null); setBaAfterPreview(null);
   };
@@ -313,8 +330,13 @@ export const AdminView: React.FC = () => {
   };
 
   const handleLogout = () => {
-    setIsAuthenticated(false);
-    navigate('/');
+    if (isEditor) {
+      localStorage.removeItem('dermelixir_editor_token');
+      navigate('/editor/login');
+    } else {
+      setIsAuthenticated(false);
+      navigate('/');
+    }
   };
 
   const todayISO = useMemo(() => new Date().toISOString().split('T')[0], []);
@@ -569,7 +591,7 @@ export const AdminView: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[#F8F9FA] flex font-sans text-neutral-900 selection:bg-emerald-100">
-      <SEO title="Admin Dashboard" description="Derm Elixir Administration Panel" />
+      <SEO title={isEditor ? "Content Editor Hub" : "Admin Dashboard"} description="Derm Elixir Administration Panel" />
       {/* Sidebar */}
       <aside className="w-64 bg-white border-r border-neutral-200 flex flex-col sticky top-0 h-screen z-40">
         <div className="p-8">
@@ -594,28 +616,36 @@ export const AdminView: React.FC = () => {
             { id: 'testimonials', icon: MessageSquare, label: 'Testimonials' },
             { id: 'instagram', icon: Instagram, label: 'Instagram Feed' },
             { id: 'settings', icon: Settings, label: 'Clinic Config' },
-          ].map((item) => (
-            <button
-              key={item.id}
-              onClick={() => setActiveTab(item.id as any)}
-              className={`w-full flex items-center gap-4 px-4 py-3.5 rounded-2xl transition-all duration-200 group ${activeTab === item.id
+          ]
+            .filter((item) => !isEditor || ['blogs', 'beforeafter', 'gallery'].includes(item.id))
+            .map((item) => (
+              <button
+                key={item.id}
+                onClick={() => setActiveTab(item.id as any)}
+                className={`w-full flex items-center gap-4 px-4 py-3.5 rounded-2xl transition-all duration-200 group ${activeTab === item.id
                   ? 'bg-emerald-900 text-white shadow-lg shadow-emerald-900/10'
                   : 'text-neutral-500 hover:bg-neutral-50 hover:text-emerald-900'
-                }`}
-            >
-              <item.icon className={`w-5 h-5 ${activeTab === item.id ? 'text-emerald-200' : 'group-hover:scale-110 transition-transform'}`} />
-              <span className="text-sm font-bold uppercase tracking-widest leading-none mt-0.5">{item.label}</span>
-            </button>
-          ))}
+                  }`}
+              >
+                <item.icon className={`w-5 h-5 ${activeTab === item.id ? 'text-emerald-200' : 'group-hover:scale-110 transition-transform'}`} />
+                <span className="text-sm font-bold uppercase tracking-widest leading-none mt-0.5">{item.label}</span>
+              </button>
+            ))}
         </nav>
 
         <div className="p-6 border-t border-neutral-100">
           <div className="bg-emerald-50 p-4 rounded-2xl mb-4">
             <div className="flex items-center gap-3 mb-2">
-              <div className="w-8 h-8 rounded-full bg-emerald-900 flex items-center justify-center text-[10px] text-white font-bold">DR</div>
+              <div className="w-8 h-8 rounded-full bg-emerald-900 flex items-center justify-center text-[10px] text-white font-bold">
+                {isEditor ? 'ED' : 'DR'}
+              </div>
               <div>
-                <p className="text-xs font-bold text-emerald-900 leading-tight">Dr. Megha Singh</p>
-                <p className="text-[10px] text-emerald-700 font-medium opacity-75 leading-tight">Administrator</p>
+                <p className="text-xs font-bold text-emerald-900 leading-tight">
+                  {isEditor ? 'Content Team' : 'Dr. Megha Singh'}
+                </p>
+                <p className="text-[10px] text-emerald-700 font-medium opacity-75 leading-tight">
+                  {isEditor ? 'Staff Access' : 'Administrator'}
+                </p>
               </div>
             </div>
           </div>
@@ -648,16 +678,18 @@ export const AdminView: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-6">
-            <div className="relative group hidden md:block">
-              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400 group-focus-within:text-emerald-600 transition-colors" />
-              <input
-                type="text"
-                placeholder="Search patient, ID, or case..."
-                value={adminSearchQuery}
-                onChange={(e) => setAdminSearchQuery(e.target.value)}
-                className="bg-neutral-50 border-none rounded-2xl py-2.5 pl-12 pr-6 text-sm focus:ring-2 focus:ring-emerald-900/5 transition-all w-80 outline-none font-medium"
-              />
-            </div>
+            {!isEditor && (
+              <div className="relative group hidden md:block">
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400 group-focus-within:text-emerald-600 transition-colors" />
+                <input
+                  type="text"
+                  placeholder="Search patient, ID, or case..."
+                  value={adminSearchQuery}
+                  onChange={(e) => setAdminSearchQuery(e.target.value)}
+                  className="bg-neutral-50 border-none rounded-2xl py-2.5 pl-12 pr-6 text-sm focus:ring-2 focus:ring-emerald-900/5 transition-all w-80 outline-none font-medium"
+                />
+              </div>
+            )}
             <button
               onClick={() => navigate('/')}
               className="text-[10px] font-bold text-neutral-500 hover:text-emerald-900 uppercase tracking-[0.2em] transition-all flex items-center gap-2"
@@ -846,7 +878,7 @@ export const AdminView: React.FC = () => {
                             <p className="text-[10px] text-neutral-400 truncate">{appt.treatment}</p>
                           </div>
                           <span className={`text-[8px] font-bold uppercase tracking-widest px-2 py-1 rounded-full flex-none ${appt.status === 'CONFIRMED' || appt.status === 'COMPLETED' ? 'bg-emerald-50 text-emerald-700' :
-                              appt.status === 'PENDING' ? 'bg-amber-50 text-amber-700' : 'bg-rose-50 text-rose-700'
+                            appt.status === 'PENDING' ? 'bg-amber-50 text-amber-700' : 'bg-rose-50 text-rose-700'
                             }`}>{appt.status}</span>
                         </div>
                       ))}
@@ -891,63 +923,63 @@ export const AdminView: React.FC = () => {
                     <h3 className="font-serif text-3xl font-bold">Patient Registry</h3>
                     <p className="text-neutral-400 text-xs font-bold uppercase tracking-widest mt-2">{totalRecords} total cases registered</p>
                     <div className="flex flex-wrap items-center gap-3">
-                    {/* Date Range Filter */}
-                    <div className="flex items-center gap-2 bg-white border border-neutral-200 rounded-2xl px-4 py-2">
-                      <span className="text-[10px] font-bold text-neutral-400 uppercase tracking-widest">Date:</span>
-                      <select 
-                        value={dateFilter}
-                        onChange={(e) => {
-                          const val = e.target.value as 'today' | 'all';
-                          setDateFilter(val);
-                          sessionStorage.setItem('dermelixir_admin_date_filter', val);
-                          setCurrentPage(1);
-                        }}
-                        className="text-xs font-bold text-neutral-900 bg-transparent border-none outline-none focus:ring-0 cursor-pointer"
-                      >
-                        <option value="today">Today Only</option>
-                        <option value="all">All Dates</option>
-                      </select>
-                    </div>
+                      {/* Date Range Filter */}
+                      <div className="flex items-center gap-2 bg-white border border-neutral-200 rounded-2xl px-4 py-2">
+                        <span className="text-[10px] font-bold text-neutral-400 uppercase tracking-widest">Date:</span>
+                        <select
+                          value={dateFilter}
+                          onChange={(e) => {
+                            const val = e.target.value as 'today' | 'all';
+                            setDateFilter(val);
+                            sessionStorage.setItem('dermelixir_admin_date_filter', val);
+                            setCurrentPage(1);
+                          }}
+                          className="text-xs font-bold text-neutral-900 bg-transparent border-none outline-none focus:ring-0 cursor-pointer"
+                        >
+                          <option value="today">Today Only</option>
+                          <option value="all">All Dates</option>
+                        </select>
+                      </div>
 
-                    {/* Sort Selector */}
-                    <div className="flex items-center gap-2 bg-white border border-neutral-200 rounded-2xl px-4 py-2">
-                      <span className="text-[10px] font-bold text-neutral-400 uppercase tracking-widest">Sort By:</span>
-                      <select 
-                        value={sortBy}
-                        onChange={(e) => {
-                          const val = e.target.value as 'createdAt' | 'date';
-                          setSortBy(val);
-                          sessionStorage.setItem('dermelixir_admin_sort_by', val);
-                          setCurrentPage(1);
-                        }}
-                        className="text-xs font-bold text-neutral-900 bg-transparent border-none outline-none focus:ring-0 cursor-pointer"
-                      >
-                        <option value="date">Appointment Slot (Time)</option>
-                        <option value="createdAt">Registration Date</option>
-                      </select>
-                    </div>
+                      {/* Sort Selector */}
+                      <div className="flex items-center gap-2 bg-white border border-neutral-200 rounded-2xl px-4 py-2">
+                        <span className="text-[10px] font-bold text-neutral-400 uppercase tracking-widest">Sort By:</span>
+                        <select
+                          value={sortBy}
+                          onChange={(e) => {
+                            const val = e.target.value as 'createdAt' | 'date';
+                            setSortBy(val);
+                            sessionStorage.setItem('dermelixir_admin_sort_by', val);
+                            setCurrentPage(1);
+                          }}
+                          className="text-xs font-bold text-neutral-900 bg-transparent border-none outline-none focus:ring-0 cursor-pointer"
+                        >
+                          <option value="date">Appointment Slot (Time)</option>
+                          <option value="createdAt">Registration Date</option>
+                        </select>
+                      </div>
 
-                    {/* Status Filter */}
-                    <div className="flex items-center gap-2 bg-white border border-neutral-200 rounded-2xl px-4 py-2">
-                      <span className="text-[10px] font-bold text-neutral-400 uppercase tracking-widest">Filter:</span>
-                      <select 
-                        value={statusFilter}
-                        onChange={(e) => {
-                          setStatusFilter(e.target.value);
-                          setCurrentPage(1);
-                        }}
-                        className="text-xs font-bold text-neutral-900 bg-transparent border-none outline-none focus:ring-0 cursor-pointer"
-                      >
-                        <option value="all">All Records</option>
-                        <option value="paid">Paid (Confirmed + Completed)</option>
-                        <option value="pending">Pending (Unpaid / Awaiting)</option>
-                        <option value="CONFIRMED">Confirmed Only</option>
-                        <option value="PENDING">Pending Approval</option>
-                        <option value="COMPLETED">Successfully Completed</option>
-                        <option value="CANCELLED">Cancelled</option>
-                        <option value="PAYMENT_PENDING">Awaiting Payment</option>
-                      </select>
-                    </div>                  </div>
+                      {/* Status Filter */}
+                      <div className="flex items-center gap-2 bg-white border border-neutral-200 rounded-2xl px-4 py-2">
+                        <span className="text-[10px] font-bold text-neutral-400 uppercase tracking-widest">Filter:</span>
+                        <select
+                          value={statusFilter}
+                          onChange={(e) => {
+                            setStatusFilter(e.target.value);
+                            setCurrentPage(1);
+                          }}
+                          className="text-xs font-bold text-neutral-900 bg-transparent border-none outline-none focus:ring-0 cursor-pointer"
+                        >
+                          <option value="all">All Records</option>
+                          <option value="paid">Paid (Confirmed + Completed)</option>
+                          <option value="pending">Pending (Unpaid / Awaiting)</option>
+                          <option value="CONFIRMED">Confirmed Only</option>
+                          <option value="PENDING">Pending Approval</option>
+                          <option value="COMPLETED">Successfully Completed</option>
+                          <option value="CANCELLED">Cancelled</option>
+                          <option value="PAYMENT_PENDING">Awaiting Payment</option>
+                        </select>
+                      </div>                  </div>
 
                     <button
                       onClick={() => triggerToast('Generating System Export...')}
@@ -1025,9 +1057,9 @@ export const AdminView: React.FC = () => {
                           </td>
                           <td className="px-8 py-6 text-center">
                             <span className={`text-[9px] font-extrabold uppercase tracking-[0.1em] px-3 py-1.5 rounded-full border ${appt.status === 'CONFIRMED' || appt.status === 'Approved'
-                                ? 'bg-emerald-50 text-emerald-700 border-emerald-100'
-                                : appt.status === 'PENDING' ? 'bg-amber-50 text-amber-700 border-amber-100'
-                                  : 'bg-neutral-50 text-neutral-400 border-neutral-100'
+                              ? 'bg-emerald-50 text-emerald-700 border-emerald-100'
+                              : appt.status === 'PENDING' ? 'bg-amber-50 text-amber-700 border-amber-100'
+                                : 'bg-neutral-50 text-neutral-400 border-neutral-100'
                               }`}>
                               {appt.status}
                             </span>
@@ -1045,7 +1077,7 @@ export const AdminView: React.FC = () => {
                                   <Video className="w-5 h-5" />
                                 </button>
                               )}
-                               <button 
+                              <button
                                 onClick={() => {
                                   setSelectedApptDetail(appt);
                                 }}
@@ -1099,8 +1131,8 @@ export const AdminView: React.FC = () => {
                             key={i}
                             onClick={() => setCurrentPage(i + 1)}
                             className={`w-8 h-8 rounded-xl text-[10px] font-bold transition-all ${currentPage === i + 1
-                                ? 'bg-emerald-900 text-white shadow-lg shadow-emerald-900/10'
-                                : 'text-neutral-400 hover:bg-white border border-transparent hover:border-neutral-200'
+                              ? 'bg-emerald-900 text-white shadow-lg shadow-emerald-900/10'
+                              : 'text-neutral-400 hover:bg-white border border-transparent hover:border-neutral-200'
                               }`}
                           >
                             {i + 1}
@@ -1165,8 +1197,8 @@ export const AdminView: React.FC = () => {
                                 triggerToast(isBlocked ? `Date ${dateStr} is now active.` : `Doctor taking off on ${dateStr}.`, isBlocked ? 'success' : 'error');
                               }}
                               className={`aspect-square rounded-2xl flex items-center justify-center text-xs font-bold transition-all relative ${isBlocked
-                                  ? 'bg-rose-600 text-white shadow-lg shadow-rose-600/20'
-                                  : 'bg-neutral-50 text-neutral-600 hover:bg-neutral-100'
+                                ? 'bg-rose-600 text-white shadow-lg shadow-rose-600/20'
+                                : 'bg-neutral-50 text-neutral-600 hover:bg-neutral-100'
                                 }`}
                             >
                               {dayNum}
@@ -1539,22 +1571,20 @@ export const AdminView: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => { setBaUploadMode('file'); clearBaFiles(); }}
-                          className={`px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all ${
-                            baUploadMode === 'file'
+                          className={`px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all ${baUploadMode === 'file'
                               ? 'bg-white text-emerald-900 shadow-sm'
                               : 'text-neutral-400 hover:text-neutral-700'
-                          }`}
+                            }`}
                         >
                           Upload
                         </button>
                         <button
                           type="button"
                           onClick={() => setBaUploadMode('url')}
-                          className={`px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all ${
-                            baUploadMode === 'url'
+                          className={`px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all ${baUploadMode === 'url'
                               ? 'bg-white text-emerald-900 shadow-sm'
                               : 'text-neutral-400 hover:text-neutral-700'
-                          }`}
+                            }`}
                         >
                           URL
                         </button>
@@ -1567,22 +1597,22 @@ export const AdminView: React.FC = () => {
                         e.preventDefault();
                         const form = e.currentTarget;
                         const fd = new FormData(form);
-                        const title     = (fd.get('title') as string || '').trim();
+                        const title = (fd.get('title') as string || '').trim();
                         const treatment = (fd.get('treatment') as string || '').trim();
 
-                        if (!title)     return triggerToast('Please enter a case title', 'error');
+                        if (!title) return triggerToast('Please enter a case title', 'error');
                         if (!treatment) return triggerToast('Please select a treatment category', 'error');
 
                         if (baUploadMode === 'file') {
                           // --- FILE UPLOAD PATH ---
                           if (!baBeforeFile) return triggerToast('Please select a Before image', 'error');
-                          if (!baAfterFile)  return triggerToast('Please select an After image', 'error');
+                          if (!baAfterFile) return triggerToast('Please select an After image', 'error');
 
                           const uploadFd = new FormData();
                           uploadFd.append('title', title);
                           uploadFd.append('treatment', treatment);
                           uploadFd.append('beforeImage', baBeforeFile);
-                          uploadFd.append('afterImage',  baAfterFile);
+                          uploadFd.append('afterImage', baAfterFile);
 
                           try {
                             setBaUploading(true);
@@ -1598,7 +1628,7 @@ export const AdminView: React.FC = () => {
                         } else {
                           // --- URL PATH (legacy) ---
                           const beforeUrl = (fd.get('beforeUrl') as string || '').trim();
-                          const afterUrl  = (fd.get('afterUrl')  as string || '').trim();
+                          const afterUrl = (fd.get('afterUrl') as string || '').trim();
                           const isValidUrl = (u: string) => /^https?:\/\/.+/.test(u);
                           if (!beforeUrl || !afterUrl) return triggerToast('Please fill in both image URLs', 'error');
                           if (!isValidUrl(beforeUrl) || !isValidUrl(afterUrl))
@@ -1645,17 +1675,16 @@ export const AdminView: React.FC = () => {
                           {/* Before image picker */}
                           {(['before', 'after'] as const).map((side) => {
                             const preview = side === 'before' ? baBeforePreview : baAfterPreview;
-                            const label   = side === 'before' ? 'Before Image' : 'After Image';
-                            const accent  = side === 'before' ? 'emerald-950' : 'emerald-600';
+                            const label = side === 'before' ? 'Before Image' : 'After Image';
+                            const accent = side === 'before' ? 'emerald-950' : 'emerald-600';
                             return (
                               <div key={side} className="space-y-1.5">
                                 <label className="text-[10px] font-bold uppercase tracking-widest text-neutral-400">{label}</label>
                                 <label
-                                  className={`relative flex flex-col items-center justify-center w-full aspect-square rounded-2xl border-2 border-dashed cursor-pointer overflow-hidden transition-all ${
-                                    preview
+                                  className={`relative flex flex-col items-center justify-center w-full aspect-square rounded-2xl border-2 border-dashed cursor-pointer overflow-hidden transition-all ${preview
                                       ? 'border-transparent'
                                       : `border-neutral-200 hover:border-${accent}/40 hover:bg-neutral-50`
-                                  }`}
+                                    }`}
                                 >
                                   {preview ? (
                                     <>
@@ -1944,8 +1973,8 @@ export const AdminView: React.FC = () => {
                   <button
                     onClick={() => setActiveTestimonialSubTab('videos')}
                     className={`pb-4 px-6 font-bold text-xs uppercase tracking-widest border-b-2 transition-all cursor-pointer ${activeTestimonialSubTab === 'videos'
-                        ? 'border-emerald-900 text-emerald-900'
-                        : 'border-transparent text-neutral-400 hover:text-neutral-600'
+                      ? 'border-emerald-900 text-emerald-900'
+                      : 'border-transparent text-neutral-400 hover:text-neutral-600'
                       }`}
                   >
                     Video Testimonials ({videoTestimonials.length})
@@ -1953,8 +1982,8 @@ export const AdminView: React.FC = () => {
                   <button
                     onClick={() => setActiveTestimonialSubTab('photos')}
                     className={`pb-4 px-6 font-bold text-xs uppercase tracking-widest border-b-2 transition-all cursor-pointer ${activeTestimonialSubTab === 'photos'
-                        ? 'border-emerald-900 text-emerald-900'
-                        : 'border-transparent text-neutral-400 hover:text-neutral-600'
+                      ? 'border-emerald-900 text-emerald-900'
+                      : 'border-transparent text-neutral-400 hover:text-neutral-600'
                       }`}
                   >
                     Before &amp; After Photos ({photoTestimonials.length})
@@ -2156,8 +2185,8 @@ export const AdminView: React.FC = () => {
                                 triggerToast(`Lead status updated to ${e.target.value}.`);
                               }}
                               className={`text-xs font-bold border rounded-lg px-2 py-1.5 cursor-pointer outline-none ${lead.status === 'NEW' ? 'bg-emerald-50 text-emerald-700 border-emerald-100' :
-                                  lead.status === 'CONTACTED' ? 'bg-amber-50 text-amber-700 border-amber-100' :
-                                    'bg-neutral-100 text-neutral-500 border-neutral-200'
+                                lead.status === 'CONTACTED' ? 'bg-amber-50 text-amber-700 border-amber-100' :
+                                  'bg-neutral-100 text-neutral-500 border-neutral-200'
                                 }`}
                             >
                               <option value="NEW">NEW</option>
@@ -2482,12 +2511,12 @@ export const AdminView: React.FC = () => {
       <AnimatePresence>
         {selectedApptDetail && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-6">
-            <motion.div 
+            <motion.div
               initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
               onClick={() => setSelectedApptDetail(null)}
               className="absolute inset-0 bg-neutral-900/60 backdrop-blur-sm"
             />
-            <motion.div 
+            <motion.div
               initial={{ opacity: 0, scale: 0.9, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.9, y: 20 }}
@@ -2566,10 +2595,10 @@ export const AdminView: React.FC = () => {
                   {selectedApptDetail.consultationType === 'ONLINE' && selectedApptDetail.meetLink && (
                     <div>
                       <p className="text-[10px] font-bold text-neutral-400 uppercase tracking-widest">Video consultation link</p>
-                      <a 
-                        href={selectedApptDetail.meetLink} 
-                        target="_blank" 
-                        rel="noreferrer" 
+                      <a
+                        href={selectedApptDetail.meetLink}
+                        target="_blank"
+                        rel="noreferrer"
                         className="text-xs font-bold text-blue-600 hover:underline block mt-1 break-all"
                       >
                         {selectedApptDetail.meetLink}
@@ -2578,7 +2607,7 @@ export const AdminView: React.FC = () => {
                   )}
                 </div>
 
-                <button 
+                <button
                   onClick={() => setSelectedApptDetail(null)}
                   className="w-full mt-8 bg-emerald-900 text-white py-4 rounded-2xl font-bold text-xs uppercase tracking-widest hover:opacity-90 active:scale-95 transition-all shadow-lg shadow-emerald-900/10"
                 >
@@ -2949,7 +2978,7 @@ export const AdminView: React.FC = () => {
                 <form className="space-y-6" onSubmit={async (e) => {
                   e.preventDefault();
                   if (isSubmittingGallery) return;
-                  
+
                   if (editingGalleryItem && editingGalleryItem._id) {
                     setIsSubmittingGallery(true);
                     try {

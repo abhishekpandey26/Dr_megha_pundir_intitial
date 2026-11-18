@@ -12,6 +12,7 @@ import { LandingView } from './components/LandingView';
 import { BookingView } from './components/BookingView';
 import { AdminView } from './components/AdminView';
 import { AdminLogin } from './components/AdminLogin';
+import { EditorLogin } from './components/EditorLogin';
 import { ChatAgent } from './components/ChatAgent';
 import { SkinAnalyzer } from './components/SkinAnalyzer';
 import { VideoRoom } from './components/VideoRoom';
@@ -45,7 +46,19 @@ function RouteChangeTracker() {
 // Protected Route for Admin
 const AdminRoute = ({ children }: { children: React.ReactNode }) => {
   const { isAuthenticated } = useApp();
-  if (!isAuthenticated) return <Navigate to="/admin/login" replace />;
+  if (!isAuthenticated) {
+    if (localStorage.getItem('dermelixir_editor_token')) {
+      return <Navigate to="/editor" replace />;
+    }
+    return <Navigate to="/admin/login" replace />;
+  }
+  return <>{children}</>;
+};
+
+// Protected Route for Staff / Content Editor
+const EditorRoute = ({ children }: { children: React.ReactNode }) => {
+  const isEditorAuth = !!localStorage.getItem('dermelixir_editor_token') || !!localStorage.getItem('dermelixir_admin_token');
+  if (!isEditorAuth) return <Navigate to="/editor/login" replace />;
   return <>{children}</>;
 };
 
@@ -60,7 +73,7 @@ function AppLayout({ children }: { children: React.ReactNode }) {
   
   const location = useLocation();
   const navigate = useNavigate();
-  const isAdminArea = location.pathname.startsWith('/admin');
+  const isAdminArea = location.pathname.startsWith('/admin') || location.pathname.startsWith('/editor') || location.pathname.startsWith('/staff');
 
   return (
     <>
@@ -107,6 +120,12 @@ export default function App() {
               {/* Admin Routes */}
               <Route path="/admin/login" element={<AdminLogin />} />
               <Route path="/admin" element={<AdminRoute><AdminView /></AdminRoute>} />
+              
+              {/* Staff / Content Editor Routes */}
+              <Route path="/editor/login" element={<EditorLogin />} />
+              <Route path="/editor" element={<EditorRoute><AdminView isEditor={true} /></EditorRoute>} />
+              <Route path="/staff" element={<Navigate to="/editor" replace />} />
+              <Route path="/staff/login" element={<Navigate to="/editor/login" replace />} />
               
               {/* Fallback */}
               <Route path="*" element={<Navigate to="/" replace />} />

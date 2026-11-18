@@ -1,5 +1,6 @@
 const express = require('express');
 const router = express.Router();
+const mongoose = require('mongoose');
 const jwt = require('jsonwebtoken');
 const Patient = require('../models/Patient');
 const OTP = require('../models/OTP');
@@ -341,6 +342,60 @@ router.post('/admin/login', adminLoginLimiter, async (req, res) => {
   } catch (error) {
     console.error('Error during admin login:', error);
     return res.status(500).json({ success: false, message: 'Authentication server error' });
+  }
+});
+
+/**
+ * @route POST /api/auth/staff-login
+ * @desc Authenticate staff/employee for content management (Blogs, Before/After, Gallery)
+ */
+const STAFF_PASSWORD = process.env.STAFF_PASSWORD || 'Staff@Derm2026';
+
+router.post('/staff-login', async (req, res) => {
+  try {
+    let { password } = req.body;
+    if (!password) {
+      return res.status(400).json({ success: false, message: 'Password is required' });
+    }
+
+    const trimmedPassword = password.trim();
+
+    // Check against configured/hardcoded staff password
+    const isStaffMatch = (trimmedPassword === STAFF_PASSWORD);
+
+    // Also allow owner admin password as backup (if DB is connected)
+    let isAdminMatch = false;
+    if (!isStaffMatch && mongoose.connection && mongoose.connection.readyState === 1) {
+      try {
+        const admin = await Admin.findOne({ email: OWNER_EMAIL });
+        if (admin && admin.password) {
+          isAdminMatch = verifyPassword(trimmedPassword, admin.password);
+        }
+      } catch (err) {
+        console.warn('Admin check skipped in staff login:', err.message);
+      }
+    }
+
+    if (!isStaffMatch && !isAdminMatch) {
+      return res.status(401).json({ success: false, message: 'Invalid employee passcode' });
+    }
+
+    // Generate JWT token for staff
+    const token = jwt.sign(
+      { role: isStaffMatch ? 'staff' : 'admin', timestamp: Date.now() },
+      JWT_SECRET,
+      { expiresIn: '30d' }
+    );
+
+    return res.json({
+      success: true,
+      message: 'Staff access granted successfully',
+      token,
+      role: isStaffMatch ? 'staff' : 'admin'
+    });
+  } catch (error) {
+    console.error('Error during staff login:', error);
+    return res.status(500).json({ success: false, message: 'Staff authentication server error' });
   }
 });
 

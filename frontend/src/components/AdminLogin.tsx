@@ -365,12 +365,20 @@ export const AdminLogin: React.FC = () => {
             </>
           )}
 
-          <button
-            onClick={() => navigate('/')}
-            className="w-full mt-6 text-on-surface-variant/60 hover:text-primary transition-colors text-[10px] font-bold uppercase tracking-widest text-center border-t border-outline-variant/10 pt-4"
-          >
-            Return to Homepage
-          </button>
+          <div className="mt-6 pt-4 border-t border-outline-variant/10 flex flex-col gap-2">
+            <button
+              onClick={() => navigate('/editor/login')}
+              className="w-full text-emerald-800 hover:text-emerald-950 transition-colors text-[10px] font-bold uppercase tracking-widest text-center"
+            >
+              Staff / Content Editor Portal →
+            </button>
+            <button
+              onClick={() => navigate('/')}
+              className="w-full text-on-surface-variant/60 hover:text-primary transition-colors text-[10px] font-bold uppercase tracking-widest text-center"
+            >
+              Return to Homepage
+            </button>
+          </div>
         </div>
 
         <p className="mt-8 text-center text-on-surface-variant/40 text-[10px] uppercase tracking-widest leading-relaxed">
