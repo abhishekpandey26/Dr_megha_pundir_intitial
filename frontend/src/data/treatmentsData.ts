@@ -66,6 +66,17 @@ export function slugify(text: string): string {
     .replace(/^-+|-+$/g, '');
 }
 
+export const TREATMENT_SLUG_PREFIX = 'best-';
+export const TREATMENT_SLUG_SUFFIX = '-in-varanasi-by-dr-megha-pundir-singh';
+
+export function buildTreatmentSlug(nameOrBaseSlug: string): string {
+  const clean = slugify(nameOrBaseSlug);
+  if (clean.startsWith(TREATMENT_SLUG_PREFIX) && clean.endsWith(TREATMENT_SLUG_SUFFIX)) {
+    return clean;
+  }
+  return `${TREATMENT_SLUG_PREFIX}${clean}${TREATMENT_SLUG_SUFFIX}`;
+}
+
 // Master raw treatment lists mapped to categories
 const RAW_TREATMENT_TAXONOMY: { category: TreatmentCategory; items: { name: string; desc?: string; concerns?: string[] }[] }[] = [
   {
@@ -267,7 +278,8 @@ const RAW_TREATMENT_TAXONOMY: { category: TreatmentCategory; items: { name: stri
 // Generate full TreatmentItem array
 export const TREATMENTS_DATA: TreatmentItem[] = RAW_TREATMENT_TAXONOMY.flatMap((group) => {
   return group.items.map((item) => {
-    const slug = slugify(item.name);
+    const baseSlug = slugify(item.name);
+    const slug = buildTreatmentSlug(baseSlug);
     const varanasiContext = `at Derm Elixir Clinic under Dr. Megha Singh Pundir in Gyandeep Medicare Hospital, Samne Ghat, Lanka, Varanasi.`;
     
     return {
@@ -275,8 +287,8 @@ export const TREATMENTS_DATA: TreatmentItem[] = RAW_TREATMENT_TAXONOMY.flatMap((
       slug,
       category: group.category,
       shortDescription: `${item.desc} Available ${varanasiContext}`,
-      heroImage: `/assets/treatments/${slug}.webp`,
-      heroImageAlt: `${item.name} consultation and procedure by Dr. Megha Singh Pundir in Varanasi`,
+      heroImage: `/assets/treatments/${baseSlug}.webp`,
+      heroImageAlt: `${item.name} in Varanasi by Dr. Megha Pundir Singh`,
       overview: `${item.name} is a specialized clinical procedure offered at Derm Elixir in Varanasi. Under the expert medical direction of Dr. Megha Singh Pundir, each treatment protocol begins with a comprehensive skin and hair health assessment to determine suitability and tailor the clinical roadmap to your specific biology.`,
       symptoms: [
         `Visible signs requiring professional dermatological evaluation`,
@@ -332,8 +344,8 @@ export const TREATMENTS_DATA: TreatmentItem[] = RAW_TREATMENT_TAXONOMY.flatMap((
         }
       ],
       relatedSlugs: [], // Populated dynamically below
-      seoTitle: `${item.name} in Varanasi | Dr. Megha Singh Pundir Dermatologist`,
-      seoDescription: `Consult Dr. Megha Singh Pundir for ${item.name} in Varanasi at Derm Elixir Clinic. Personalized dermatological care, advanced laser & medical technology. Book ₹500 consult.`,
+      seoTitle: `${item.name} in Varanasi by Dr Megha Pundir Singh`,
+      seoDescription: `Consult Dr. Megha Pundir Singh for ${item.name} in Varanasi at Derm Elixir Clinic. Personalized dermatological care, advanced laser & medical technology. Book ₹500 consult.`,
       keywords: [item.name.toLowerCase(), `${item.name.toLowerCase()} varanasi`, `best dermatologist for ${item.name.toLowerCase()} varanasi`, 'dr megha singh pundir', 'derm elixir varanasi']
     };
   });
@@ -348,9 +360,15 @@ TREATMENTS_DATA.forEach((treatment) => {
   treatment.relatedSlugs = sameCategorySlugs.slice(0, 6);
 });
 
-// Helper lookup methods
+// Helper lookup methods (supports both full SEO slug and legacy short slug)
 export function getTreatmentBySlug(slug: string): TreatmentItem | undefined {
-  return TREATMENTS_DATA.find((t) => t.slug === slug.toLowerCase().trim());
+  const normalized = slug.toLowerCase().trim();
+  const exact = TREATMENTS_DATA.find((t) => t.slug === normalized);
+  if (exact) return exact;
+
+  const normalizedCity = normalized.replace(/-in-varanas-by-/, '-in-varanasi-by-');
+  const prefixed = buildTreatmentSlug(normalizedCity);
+  return TREATMENTS_DATA.find((t) => t.slug === normalizedCity || t.slug === prefixed);
 }
 
 export function getTreatmentsByCategory(category: TreatmentCategory | 'All'): TreatmentItem[] {

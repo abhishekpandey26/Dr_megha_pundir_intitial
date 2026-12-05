@@ -106,7 +106,8 @@ export default function App() {
             <Routes>
               <Route path="/" element={<LandingView />} />
               <Route path="/booking" element={<><LandingView /><BookingView /></>} />
-              <Route path="/about" element={<AboutView />} />
+              <Route path="/best-dermatologist-in-varanasi-dr-megha-singh-pundir" element={<AboutView />} />
+              <Route path="/about" element={<Navigate to="/best-dermatologist-in-varanasi-dr-megha-singh-pundir" replace />} />
               <Route path="/gallery" element={<GalleryView />} />
               <Route path="/testimonials" element={<TestimonialsView />} />
               <Route path="/faqs" element={<FaqView />} />

@@ -3,6 +3,9 @@ import { motion, AnimatePresence } from 'motion/react';
 import { useApp } from '../context/AppContext';
 import { useNavigate } from 'react-router-dom';
 import { SEO } from './SEO';
+import { PageFaqSection } from './PageFaqSection';
+import { SKIN_ANALYZER_FAQS } from '../data/pageFaqs';
+import { SITE_URL, CORE_MEDICAL_CONDITIONS } from '../utils/schema';
 
 type ScanScreen = 'intro' | 'questions' | 'capture' | 'scanning' | 'details' | 'results';
 
@@ -225,6 +228,19 @@ export const SkinAnalyzer: React.FC = () => {
 
   return (
     <div className="min-h-screen font-sans" style={{ background: 'var(--blush)', color: 'var(--ink)' }}>
+      <SEO
+        title="AI Skin Analysis & Dermal Health Scan | Derm Elixir Varanasi"
+        description="Get a guided skin assessment analyzing hydration, pores, redness, and pigmentation spots with clinical recommendations from Dr. Megha Pundir Singh in Varanasi."
+        url={`${SITE_URL}/skin-analyzer`}
+        pageType="MedicalWebPage"
+        breadcrumbs={[
+          { name: 'Home', url: SITE_URL },
+          { name: 'AI Skin Analyzer', url: `${SITE_URL}/skin-analyzer` },
+        ]}
+        faqs={SKIN_ANALYZER_FAQS}
+        conditions={CORE_MEDICAL_CONDITIONS}
+        speakableSelectors={['h1', '.speakable-summary']}
+      />
       {/* Top Bar Navigation */}
       <nav className="fixed top-0 w-full z-50 px-6 md:px-20 h-20 flex items-center justify-between"
         style={{ background: 'rgba(255,249,240,0.85)', backdropFilter: 'blur(20px)', borderBottom: '1px solid var(--border)' }}
@@ -246,7 +262,7 @@ export const SkinAnalyzer: React.FC = () => {
                 style={{ color: 'var(--terracotta-dark)', background: 'rgba(184,103,79,0.1)', border: '1px solid rgba(184,103,79,0.2)' }}
               >Clinical AI Diagnostic</span>
               <h1 className="font-serif text-4xl md:text-[52px] font-semibold leading-tight" style={{ color: 'var(--ink)' }}>AI Skin Analysis</h1>
-              <p className="text-sm md:text-base max-w-lg mx-auto leading-relaxed" style={{ color: 'var(--muted)' }}>
+              <p className="speakable-summary text-sm md:text-base max-w-lg mx-auto leading-relaxed" style={{ color: 'var(--muted)' }}>
                 Scan your face to receive a detailed dermis health report analyzing spots, redness, pores, and hydration levels, with direct clinical recommendations.
               </p>
 
@@ -591,6 +607,12 @@ export const SkinAnalyzer: React.FC = () => {
 
         </AnimatePresence>
       </main>
+
+      <PageFaqSection
+        title="AI Skin Analyzer FAQs"
+        subtitle="How the guided facial scan works, privacy guarantees, and next steps with Dr. Megha Pundir Singh."
+        faqs={SKIN_ANALYZER_FAQS}
+      />
 
       <footer className="py-12 border-t border-purple-100/30 text-center opacity-30 select-none">
         <p className="font-serif text-2xl font-bold tracking-tighter text-neutral-800 mb-2">DERMELIXIR</p>

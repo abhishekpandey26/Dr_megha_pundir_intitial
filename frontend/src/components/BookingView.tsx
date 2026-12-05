@@ -4,6 +4,7 @@ import { useApp } from '../context/AppContext';
 import { useNavigate } from 'react-router-dom';
 import { SEO } from './SEO';
 import { API_BASE } from '../config';
+import { SITE_URL, CORE_MEDICAL_PROCEDURES } from '../utils/schema';
 
 export const BookingView: React.FC = () => {
   const {
@@ -426,7 +427,18 @@ export const BookingView: React.FC = () => {
 
   return (
     <div className="fixed inset-0 z-50 flex items-start md:items-center justify-center p-0 md:p-4 pt-6 md:pt-4 bg-neutral-900/60 backdrop-blur-sm overflow-y-auto">
-      <SEO title="Book an Appointment" />
+      <SEO
+        title="Book Dermatology Appointment | Dr. Megha Pundir Singh, Varanasi"
+        description="Book an in-clinic or video dermatology consultation (₹500) with Dr. Megha Pundir Singh at Derm Elixir Clinic, Samne Ghat, Lanka, Varanasi."
+        url={`${SITE_URL}/booking`}
+        pageType="MedicalWebPage"
+        breadcrumbs={[
+          { name: 'Home', url: SITE_URL },
+          { name: 'Book Appointment', url: `${SITE_URL}/booking` },
+        ]}
+        procedures={CORE_MEDICAL_PROCEDURES}
+        speakableSelectors={['h1', 'h2']}
+      />
       <div
         onClick={triggerReset}
         className="absolute inset-0 cursor-pointer"

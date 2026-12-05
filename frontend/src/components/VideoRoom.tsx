@@ -93,6 +93,7 @@ export const VideoRoom: React.FC = () => {
 
   return (
     <div className="bg-[#0b0f17] text-white min-h-screen font-sans flex flex-col relative overflow-hidden">
+      <SEO title="Video Consultation Room" noIndex={true} />
       
       {/* Header bar */}
       <nav className="h-20 border-b border-white/5 px-6 flex items-center justify-between backdrop-blur-md bg-black/20 z-10">

@@ -591,7 +591,7 @@ export const AdminView: React.FC<{ isEditor?: boolean }> = ({ isEditor = false }
 
   return (
     <div className="min-h-screen bg-[#F8F9FA] flex font-sans text-neutral-900 selection:bg-emerald-100">
-      <SEO title={isEditor ? "Content Editor Hub" : "Admin Dashboard"} description="Derm Elixir Administration Panel" />
+      <SEO title={isEditor ? "Content Editor Hub" : "Admin Dashboard"} description="Derm Elixir Administration Panel" noIndex={true} />
       {/* Sidebar */}
       <aside className="w-64 bg-white border-r border-neutral-200 flex flex-col sticky top-0 h-screen z-40">
         <div className="p-8">

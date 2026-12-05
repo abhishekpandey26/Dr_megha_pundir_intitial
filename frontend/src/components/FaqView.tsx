@@ -3,8 +3,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { SEO } from './SEO';
 import { ArrowLeft, Search, Phone, MessageSquare, Calendar, ChevronDown, Sparkles, HelpCircle } from 'lucide-react';
-import { FAQ_DATA, FAQ_CATEGORIES, generateFaqSchemaJsonLd, FaqItem } from '../data/faqs';
-import { Helmet } from 'react-helmet-async';
+import { FAQ_DATA, FAQ_CATEGORIES } from '../data/faqs';
+import { SITE_URL, CORE_MEDICAL_CONDITIONS } from '../utils/schema';
 
 export const FaqView: React.FC = () => {
   const navigate = useNavigate();
@@ -26,9 +26,7 @@ export const FaqView: React.FC = () => {
     });
   }, [searchQuery, selectedCategory]);
 
-  const schemaJsonLd = useMemo(() => {
-    return JSON.stringify(generateFaqSchemaJsonLd(filteredFaqs.length > 0 ? filteredFaqs : FAQ_DATA));
-  }, [filteredFaqs]);
+  const activeFaqsForSchema = filteredFaqs.length > 0 ? filteredFaqs : FAQ_DATA;
 
   const toggleFaq = (id: number) => {
     setActiveFaqId(activeFaqId === id ? null : id);
@@ -39,11 +37,16 @@ export const FaqView: React.FC = () => {
       <SEO
         title="Frequently Asked Questions (FAQs) | Dr. Megha Singh Pundir Varanasi"
         description="Find answers to all questions about skin care, acne scars, hair fall, PRP, HIFU, Botox, chemical peels, consultation fees (₹500), and timings with Dr. Megha Singh Pundir at Derm Elixir Clinic, Varanasi."
+        url={`${SITE_URL}/faqs`}
+        pageType="FAQPage"
+        breadcrumbs={[
+          { name: 'Home', url: SITE_URL },
+          { name: 'FAQs', url: `${SITE_URL}/faqs` },
+        ]}
+        faqs={activeFaqsForSchema}
+        conditions={CORE_MEDICAL_CONDITIONS}
+        speakableSelectors={['h1', '.speakable-summary']}
       />
-
-      <Helmet>
-        <script type="application/ld+json">{schemaJsonLd}</script>
-      </Helmet>
 
       {/* Navigation Header */}
       <nav className="h-20 max-w-7xl mx-auto px-6 flex items-center justify-between" style={{ borderBottom: '1px solid var(--border)' }}>
@@ -105,7 +108,7 @@ export const FaqView: React.FC = () => {
         <h1 className="font-serif text-4xl md:text-5xl lg:text-6xl font-semibold leading-tight" style={{ color: 'var(--ink)' }}>
           Frequently Asked Questions
         </h1>
-        <p className="text-sm md:text-base leading-relaxed text-balance" style={{ color: 'var(--muted)' }}>
+        <p className="speakable-summary text-sm md:text-base leading-relaxed text-balance" style={{ color: 'var(--muted)' }}>
           Everything you need to know about skin treatments, hair fall solutions, consultation fees, clinic timings, and appointment booking with Dr. Megha Singh Pundir in Varanasi.
         </p>
 

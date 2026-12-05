@@ -1,0 +1,18 @@
+/* TEAM */
+  Founder & Chief Dermatologist: Dr. Megha Pundir Singh (MBBS, MD - Skin & V.D.)
+  Clinic: Derm Elixir — Skin, Hair & Laser Clinic
+  Location: N1/66, Inside Gyandeep Medicare Hospital, Nagwa Road, Samne Ghat, Lanka, Varanasi, Uttar Pradesh 221005, India
+  Contact: +91 9120010762
+  Instagram: @derm.elixir
+  Website: https://drmeghapundir.in
+
+/* THANKS */
+  Patients & Clinical Care Team at Gyandeep Medicare Hospital, Varanasi
+
+/* SITE */
+  Last update: 2026/12/05
+  Language: English / Hindi (India)
+  Doctype: HTML5
+  Standards: Schema.org JSON-LD, Open Graph, Speakable, XML Sitemap, llms.txt
+  Components: React, TypeScript, Vite, Tailwind CSS, Node.js, Express, MongoDB
+

@@ -192,7 +192,7 @@ export const PatientPortal: React.FC = () => {
 
   return (
     <div className="min-h-screen pb-24 font-sans" style={{ background: 'var(--cream)', color: 'var(--ink)' }}>
-      <SEO title="Patient Portal" />
+      <SEO title="Patient Portal" noIndex={true} />
       {/* Top Bar Navigation */}
       <nav className="h-20 max-w-7xl mx-auto px-6 flex items-center justify-between" style={{ borderBottom: '1px solid var(--border)' }}>
         <button

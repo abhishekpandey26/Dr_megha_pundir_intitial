@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import { useNavigate, Link } from 'react-router-dom';
 import { API_BASE } from '../config';
+import { SEO } from './SEO';
 import { Lock, Eye, EyeOff, ArrowRight, ShieldCheck, Newspaper, Columns, Image as ImageIcon } from 'lucide-react';
 
 export const EditorLogin: React.FC = () => {
@@ -49,6 +50,7 @@ export const EditorLogin: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[#F8F9FA] flex items-center justify-center p-6 selection:bg-emerald-100 selection:text-emerald-900">
+      <SEO title="Staff Content Editor Login" noIndex={true} />
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}

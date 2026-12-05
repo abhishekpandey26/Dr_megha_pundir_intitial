@@ -3,6 +3,9 @@ import { motion, AnimatePresence } from 'motion/react';
 import { useApp } from '../context/AppContext';
 import { useNavigate } from 'react-router-dom';
 import { SEO } from './SEO';
+import { PageFaqSection } from './PageFaqSection';
+import { TESTIMONIALS_FAQS } from '../data/pageFaqs';
+import { SITE_URL, CORE_MEDICAL_PROCEDURES } from '../utils/schema';
 import { ArrowLeft, Play, Sparkles } from 'lucide-react';
 import { LazyImage } from './LazyImage';
 import { InstagramSection } from './InstagramSection';
@@ -31,7 +34,19 @@ export const TestimonialsView: React.FC = () => {
 
   return (
     <div className="min-h-screen pb-24 font-sans" style={{ background: 'var(--cream)', color: 'var(--ink)' }}>
-      <SEO title="Testimonials" description="See what our patients say about Derm Elixir." />
+      <SEO
+        title="Patient Testimonials & Results | Derm Elixir Varanasi"
+        description="See verified skin and hair transformation stories and video testimonials from patients treated by Dr. Megha Pundir Singh at Derm Elixir Clinic, Varanasi."
+        url={`${SITE_URL}/testimonials`}
+        pageType="CollectionPage"
+        breadcrumbs={[
+          { name: 'Home', url: SITE_URL },
+          { name: 'Testimonials', url: `${SITE_URL}/testimonials` },
+        ]}
+        faqs={TESTIMONIALS_FAQS}
+        procedures={CORE_MEDICAL_PROCEDURES}
+        speakableSelectors={['h1', '.speakable-summary']}
+      />
       {/* Top Bar Navigation */}
       <nav className="h-20 max-w-7xl mx-auto px-6 flex items-center justify-between" style={{ borderBottom: '1px solid var(--border)' }}>
         {/* Logo */}
@@ -100,7 +115,7 @@ export const TestimonialsView: React.FC = () => {
             <h1 className="font-serif text-3xl md:text-5xl lg:text-6xl font-semibold leading-[1.15] text-white">
               Real Skin &amp; Hair Transformations
             </h1>
-            <p className="text-sm md:text-base leading-relaxed max-w-xl text-white/80">
+            <p className="speakable-summary text-sm md:text-base leading-relaxed max-w-xl text-white/80">
               See actual results from our treatments at Derm Elixir — verified before and after photos from real patients.
             </p>
             <div className="pt-2">
@@ -268,6 +283,13 @@ export const TestimonialsView: React.FC = () => {
         </div>
       </section>
       
+      {/* Page FAQs */}
+      <PageFaqSection
+        title="Treatment Results & Patient Care FAQs"
+        subtitle="Answers about expected timelines and verified clinical outcomes at Derm Elixir, Varanasi."
+        faqs={TESTIMONIALS_FAQS}
+      />
+
       {/* Instagram Section */}
       <InstagramSection />
     </div>

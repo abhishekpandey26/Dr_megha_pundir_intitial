@@ -1,67 +1,61 @@
 const express = require('express');
 const router = express.Router();
-const Blog = require('../models/BlogPost');
 require('dotenv').config();
+const { getSitemap, getSitemapStatus } = require('../utils/sitemapGenerator');
 
-const FRONTEND_URL = (process.env.FRONTEND_URL || 'http://localhost:3000').replace(/\/$/, '');
-
-// Note: Instead of /api/sitemap.xml, these are typically served from the root. 
-// However, since backend and frontend are on different ports in dev, 
-// the user can set a rewrite rule in their webserver or just submit the full API URL.
-// We'll serve it here on the API level.
+// Serves the cached/persisted sitemap.xml (updated daily at midnight via cron)
 router.get('/sitemap.xml', async (req, res) => {
   try {
-    const blogs = await Blog.find({}, 'slug updatedAt');
-
-    const staticPages = [
-      '',
-      '/about',
-      '/gallery',
-      '/testimonials',
-      '/skin-analyzer',
-      '/patient-portal',
-      '/booking'
-    ];
-
-    let xml = '<?xml version="1.0" encoding="UTF-8"?>\n';
-    xml += '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n';
-
-    // Add static pages
-    staticPages.forEach((page) => {
-      xml += '  <url>\n';
-      xml += `    <loc>${FRONTEND_URL}${page}</loc>\n`;
-      xml += '    <changefreq>weekly</changefreq>\n';
-      xml += '    <priority>0.8</priority>\n';
-      xml += '  </url>\n';
-    });
-
-    // Add dynamic blog pages
-    blogs.forEach((blog) => {
-      xml += '  <url>\n';
-      xml += `    <loc>${FRONTEND_URL}/blog/${blog.slug}</loc>\n`;
-      xml += `    <lastmod>${blog.updatedAt ? blog.updatedAt.toISOString() : new Date().toISOString()}</lastmod>\n`;
-      xml += '    <changefreq>monthly</changefreq>\n';
-      xml += '    <priority>0.7</priority>\n';
-      xml += '  </url>\n';
-    });
-
-    xml += '</urlset>';
-
-    res.header('Content-Type', 'application/xml');
+    const forceRefresh = req.query.refresh === 'true';
+    const { xml } = await getSitemap(forceRefresh);
+    res.header('Content-Type', 'application/xml; charset=utf-8');
     res.send(xml);
   } catch (error) {
-    console.error('Error generating sitemap:', error);
+    console.error('Error serving sitemap:', error);
     res.status(500).send('Error generating sitemap');
   }
 });
 
-// Also serve a basic robots.txt pointing to the sitemap
+// Diagnostic endpoint for sitemap generation status & cron schedule
+router.get('/sitemap-status', (req, res) => {
+  res.json(getSitemapStatus());
+});
+
+// Serves robots.txt matching frontend/public/robots.txt
 router.get('/robots.txt', (req, res) => {
-  // If the backend runs on API_BASE, the sitemap URL will be there
-  // Ideally, the frontend serves robots.txt pointing to the backend sitemap endpoint
-  const sitemapUrl = req.protocol + '://' + req.get('host') + '/sitemap.xml';
-  const robotsTxt = `User-agent: *\nAllow: /\n\nSitemap: ${sitemapUrl}`;
-  res.header('Content-Type', 'text/plain');
+  const baseUrl = (process.env.SITEMAP_BASE_URL || process.env.FRONTEND_URL || 'https://drmeghapundir.in').replace(/\/$/, '');
+  const robotsTxt = [
+    'User-agent: *',
+    'Allow: /',
+    'Disallow: /admin',
+    'Disallow: /admin/',
+    'Disallow: /editor',
+    'Disallow: /editor/',
+    'Disallow: /staff',
+    'Disallow: /patient-portal',
+    'Disallow: /video-room',
+    'Disallow: /api/',
+    '',
+    'User-agent: GPTBot',
+    'Allow: /',
+    '',
+    'User-agent: OAI-SearchBot',
+    'Allow: /',
+    '',
+    'User-agent: ClaudeBot',
+    'Allow: /',
+    '',
+    'User-agent: PerplexityBot',
+    'Allow: /',
+    '',
+    'User-agent: Google-Extended',
+    'Allow: /',
+    '',
+    `Sitemap: ${baseUrl}/sitemap.xml`,
+    `# LLMs: ${baseUrl}/llms.txt`,
+  ].join('\n');
+
+  res.header('Content-Type', 'text/plain; charset=utf-8');
   res.send(robotsTxt);
 });
 

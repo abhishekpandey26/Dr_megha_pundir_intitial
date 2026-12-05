@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useParams, useNavigate, Link, Navigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Helmet } from 'react-helmet-async';
 import {
   ArrowLeft,
   Calendar,
@@ -22,9 +21,9 @@ import { SEO } from './SEO';
 import {
   getTreatmentBySlug,
   getRelatedTreatments,
-  generateTreatmentSchemaJsonLd,
   TreatmentItem
 } from '../data/treatmentsData';
+import { SITE_URL, getConditionForTreatment } from '../utils/schema';
 
 export const TreatmentDetailView: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
@@ -65,7 +64,22 @@ export const TreatmentDetailView: React.FC = () => {
     );
   }
 
-  const schemaJsonLd = generateTreatmentSchemaJsonLd(treatment);
+  if (slug && slug !== treatment.slug) {
+    return <Navigate to={`/treatments/${treatment.slug}`} replace />;
+  }
+
+  const pageUrl = `${SITE_URL}/treatments/${treatment.slug}`;
+  const procedureId = `${pageUrl}#procedure`;
+  const procedureSchema = {
+    id: procedureId,
+    name: treatment.name,
+    description: treatment.shortDescription,
+    procedureType: 'NonSurgicalProcedure',
+    howPerformed: treatment.procedure.map((p) => `${p.title}: ${p.description}`).join(' '),
+    preparation: 'Comprehensive 1-on-1 clinical evaluation and medical history review by Dr. Megha Pundir Singh.',
+    followup: 'Personalized post-care instructions, barrier repair guidance, and scheduled follow-up.',
+  };
+  const conditionSchema = getConditionForTreatment(treatment, procedureId);
 
   const toggleFaq = (idx: number) => {
     setActiveFaq(activeFaq === idx ? null : idx);
@@ -75,14 +89,23 @@ export const TreatmentDetailView: React.FC = () => {
     <div className="min-h-screen pb-24 font-sans" style={{ background: 'var(--cream)', color: 'var(--ink)' }}>
       <SEO
         title={treatment.seoTitle}
+        appendBrand={false}
         description={treatment.seoDescription}
-        url={`https://drmeghapundir.in/treatments/${treatment.slug}`}
+        url={pageUrl}
         image={treatment.heroImage}
+        imageAlt={treatment.heroImageAlt}
+        pageType="MedicalWebPage"
+        breadcrumbs={[
+          { name: 'Home', url: SITE_URL },
+          { name: 'Treatments', url: `${SITE_URL}/treatments` },
+          { name: treatment.category, url: `${SITE_URL}/treatments?category=${encodeURIComponent(treatment.category)}` },
+          { name: treatment.name, url: pageUrl },
+        ]}
+        procedures={[procedureSchema]}
+        conditions={[conditionSchema]}
+        faqs={treatment.faqs}
+        speakableSelectors={['h1', '.speakable-summary']}
       />
-
-      <Helmet>
-        <script type="application/ld+json">{JSON.stringify(schemaJsonLd)}</script>
-      </Helmet>
 
       {/* Top Navbar */}
       <nav className="h-20 max-w-7xl mx-auto px-6 flex items-center justify-between" style={{ borderBottom: '1px solid var(--border)' }}>
@@ -155,10 +178,10 @@ export const TreatmentDetailView: React.FC = () => {
             </div>
 
             <h1 className="font-serif text-4xl md:text-5xl lg:text-6xl font-semibold leading-[1.12]" style={{ color: 'var(--ink)' }}>
-              {treatment.name} in Varanasi
+              {treatment.name} in Varanasi by Dr. Megha Pundir Singh
             </h1>
 
-            <p className="text-base md:text-lg leading-relaxed text-stone-600">
+            <p className="speakable-summary text-base md:text-lg leading-relaxed text-stone-600">
               {treatment.shortDescription}
             </p>
 

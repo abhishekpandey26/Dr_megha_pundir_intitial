@@ -3,6 +3,9 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useApp } from '../context/AppContext';
 import { useNavigate } from 'react-router-dom';
 import { SEO } from './SEO';
+import { PageFaqSection } from './PageFaqSection';
+import { GALLERY_FAQS } from '../data/pageFaqs';
+import { SITE_URL, DOCTOR_PAGE_PATH } from '../utils/schema';
 import { auth, googleProvider } from '../firebase';
 import { signInWithPopup } from 'firebase/auth';
 import {
@@ -99,7 +102,19 @@ export const GalleryView: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-white font-sans text-neutral-800" style={{ color: 'var(--ink)' }}>
-      <SEO title="Gallery" description="Explore our clinic gallery." />
+      <SEO
+        title="Clinic Gallery | Derm Elixir Skin, Hair & Laser Clinic, Varanasi"
+        description="Explore Derm Elixir's treatment rooms, US-FDA approved laser suite, and clinical care environment led by Dr. Megha Pundir Singh in Varanasi."
+        url={`${SITE_URL}/gallery`}
+        image={`${SITE_URL}/gallery_hero_banner.png`}
+        pageType="CollectionPage"
+        breadcrumbs={[
+          { name: 'Home', url: SITE_URL },
+          { name: 'Gallery', url: `${SITE_URL}/gallery` },
+        ]}
+        faqs={GALLERY_FAQS}
+        speakableSelectors={['h1', '.speakable-summary']}
+      />
       
       {/* ── TOP BAR NAVIGATION ────────────────────────────────────────────── */}
       <header
@@ -120,7 +135,7 @@ export const GalleryView: React.FC = () => {
           <nav className="hidden lg:flex items-center space-x-7">
             <span className="text-[13px] font-medium uppercase tracking-[0.05em] transition-colors cursor-default" style={{ color: 'var(--rose)' }}>Gallery</span>
             <button onClick={() => navigate('/')} className="text-[13px] font-medium uppercase tracking-[0.05em] transition-colors hover:opacity-70 cursor-pointer bg-transparent border-0 p-0" style={{ color: 'var(--ink)' }}>Home</button>
-            <button onClick={() => navigate('/about')} className="text-[13px] font-medium uppercase tracking-[0.05em] transition-colors hover:opacity-70 cursor-pointer bg-transparent border-0 p-0" style={{ color: 'var(--ink)' }}>About</button>
+            <button onClick={() => navigate(DOCTOR_PAGE_PATH)} className="text-[13px] font-medium uppercase tracking-[0.05em] transition-colors hover:opacity-70 cursor-pointer bg-transparent border-0 p-0" style={{ color: 'var(--ink)' }}>About</button>
             <button onClick={() => navigate('/testimonials')} className="text-[13px] font-medium uppercase tracking-[0.05em] transition-colors hover:opacity-70 cursor-pointer bg-transparent border-0 p-0" style={{ color: 'var(--ink)' }}>Testimonials</button>
           </nav>
 
@@ -185,7 +200,7 @@ export const GalleryView: React.FC = () => {
           <h1 className="font-serif text-4xl md:text-[56px] font-bold text-white leading-none">
             Clinic Gallery
           </h1>
-          <p className="text-sm md:text-base font-light leading-relaxed max-w-xl mx-auto text-white/80">
+          <p className="speakable-summary text-sm md:text-base font-light leading-relaxed max-w-xl mx-auto text-white/80">
             A serene, medically-equipped environment designed for your comfort and confidence.
           </p>
         </motion.div>
@@ -261,6 +276,13 @@ export const GalleryView: React.FC = () => {
           </div>
         </div>
       </section>
+
+      {/* ── PAGE FAQS ────────────────────────────────────────────────────── */}
+      <PageFaqSection
+        title="Clinic & Facility FAQs"
+        subtitle="Questions about Derm Elixir's clinical facilities, safety standards, and location in Varanasi."
+        faqs={GALLERY_FAQS}
+      />
 
       {/* ── FOLLOW ON INSTAGRAM ───────────────────────────────────────────── */}
       <InstagramSection />

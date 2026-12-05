@@ -3,6 +3,7 @@ import { motion } from 'motion/react';
 import { useApp } from '../context/AppContext';
 import { useNavigate } from 'react-router-dom';
 import { API_BASE } from '../config';
+import { SEO } from './SEO';
 
 type AuthMode = 'login' | 'forgot-password' | 'reset-password';
 
@@ -134,6 +135,7 @@ export const AdminLogin: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-surface flex items-center justify-center p-6 selection:bg-primary-container selection:text-on-primary-container">
+      <SEO title="Admin Login" noIndex={true} />
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}

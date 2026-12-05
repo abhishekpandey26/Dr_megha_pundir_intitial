@@ -1,6 +1,9 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { SEO } from './SEO';
+import { PageFaqSection } from './PageFaqSection';
+import { TREATMENTS_DIR_FAQS } from '../data/pageFaqs';
+import { SITE_URL, CORE_MEDICAL_PROCEDURES, CORE_MEDICAL_CONDITIONS } from '../utils/schema';
 import { ArrowLeft, Search, Sparkles, Filter, ChevronRight, Stethoscope } from 'lucide-react';
 import {
   TREATMENTS_DATA,
@@ -43,7 +46,16 @@ export const TreatmentsView: React.FC = () => {
       <SEO
         title="Dermatological Treatments Directory | Dr. Megha Singh Pundir Varanasi"
         description="Browse 100+ specialized clinical skin treatments, hair fall therapies, laser hair removal, cosmetic injectables, chemical peels, and anti-aging procedures in Varanasi with Dr. Megha Singh Pundir."
-        url="https://drmeghapundir.in/treatments"
+        url={`${SITE_URL}/treatments`}
+        pageType="CollectionPage"
+        breadcrumbs={[
+          { name: 'Home', url: SITE_URL },
+          { name: 'Treatments Directory', url: `${SITE_URL}/treatments` },
+        ]}
+        faqs={TREATMENTS_DIR_FAQS}
+        procedures={CORE_MEDICAL_PROCEDURES}
+        conditions={CORE_MEDICAL_CONDITIONS}
+        speakableSelectors={['h1', '.speakable-summary']}
       />
 
       {/* Top Navbar */}
@@ -101,7 +113,7 @@ export const TreatmentsView: React.FC = () => {
         <h1 className="font-serif text-4xl md:text-5xl lg:text-6xl font-semibold leading-tight" style={{ color: 'var(--ink)' }}>
           Treatments &amp; Clinical Procedures
         </h1>
-        <p className="text-sm md:text-base leading-relaxed text-stone-600 max-w-2xl mx-auto">
+        <p className="speakable-summary text-sm md:text-base leading-relaxed text-stone-600 max-w-2xl mx-auto">
           Explore evidence-based medical dermatology, laser procedures, trichology hair restoration, and aesthetic rejuvenation offered by Dr. Megha Singh Pundir in Varanasi.
         </p>
 
@@ -260,6 +272,14 @@ export const TreatmentsView: React.FC = () => {
               Book Consultation (₹500)
             </button>
           </div>
+        </div>
+        {/* Directory FAQs */}
+        <div className="pt-8">
+          <PageFaqSection
+            title="Treatment & Procedure FAQs"
+            subtitle="Common questions about skin safety, session counts, and consultations at Derm Elixir, Varanasi."
+            faqs={TREATMENTS_DIR_FAQS}
+          />
         </div>
       </main>
     </div>

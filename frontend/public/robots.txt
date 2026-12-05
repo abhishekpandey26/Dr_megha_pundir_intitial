@@ -1,5 +1,30 @@
 User-agent: *
 Allow: /
+Disallow: /admin
+Disallow: /admin/
+Disallow: /editor
+Disallow: /editor/
+Disallow: /staff
+Disallow: /patient-portal
+Disallow: /video-room
+Disallow: /api/
 
-# This points to your proxied sitemap
+# AI Search & LLM Crawlers
+User-agent: GPTBot
+Allow: /
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+# Sitemap & LLM Index
 Sitemap: https://drmeghapundir.in/sitemap.xml
+# LLMs: https://drmeghapundir.in/llms.txt

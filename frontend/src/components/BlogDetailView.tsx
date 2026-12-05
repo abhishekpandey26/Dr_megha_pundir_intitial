@@ -2,6 +2,9 @@ import React, { useState, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import { useNavigate, useParams } from 'react-router-dom';
 import { SEO } from './SEO';
+import { PageFaqSection } from './PageFaqSection';
+import { BLOG_FAQS } from '../data/pageFaqs';
+import { SITE_URL } from '../utils/schema';
 import { BlogPost } from '../types';
 import { InstagramSection } from './InstagramSection';
 import { ArrowLeft, Calendar, User, Clock, Search } from 'lucide-react';
@@ -80,18 +83,27 @@ export const BlogDetailView: React.FC = () => {
     );
   }
 
+  const postUrl = `${SITE_URL}/blog/${post.slug}`;
+
   return (
     <div className="min-h-screen bg-[var(--cream)] text-neutral-800 selection:bg-[var(--blush)]">
       <SEO 
         title={post.title} 
-        description={post.summary || 'Read our latest blog post on Derm Elixir.'} 
+        description={post.summary || 'Read our latest dermatology insight on Derm Elixir.'} 
         image={getMediaUrl(post.image)}
-        url={window.location.href}
+        url={postUrl}
         type="article"
+        breadcrumbs={[
+          { name: 'Home', url: SITE_URL },
+          { name: 'Insights & Blog', url: `${SITE_URL}/#insights` },
+          { name: post.title, url: postUrl },
+        ]}
+        faqs={BLOG_FAQS}
+        speakableSelectors={['h1', '.speakable-summary']}
         articleData={{
           author: post.author,
           section: post.category,
-          publishedTime: post.dateString // Optionally format if needed
+          publishedTime: post.dateString
         }}
       />
       {/* Navigation */}
@@ -148,6 +160,11 @@ export const BlogDetailView: React.FC = () => {
             </div>
 
             <article className="prose prose-neutral max-w-none space-y-8">
+              {post.summary && (
+                <p className="speakable-summary text-base md:text-lg text-neutral-700 leading-relaxed font-semibold border-l-2 pl-4" style={{ borderColor: 'var(--terracotta)' }}>
+                  {post.summary}
+                </p>
+              )}
               {post.content.split('\n\n').map((paragraph, idx) => {
                 if (paragraph.startsWith('###')) {
                   return (
@@ -275,6 +292,13 @@ export const BlogDetailView: React.FC = () => {
 
         </div>
       </div>
+
+      {/* Article FAQs */}
+      <PageFaqSection
+        title="Article & Consultation FAQs"
+        subtitle="Questions about medical review and booking a consultation with Dr. Megha Pundir Singh."
+        faqs={BLOG_FAQS}
+      />
 
       {/* Instagram Section */}
       <InstagramSection />

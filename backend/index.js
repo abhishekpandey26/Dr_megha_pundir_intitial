@@ -5,6 +5,8 @@ require('dotenv').config();
 
 const path = require('path');
 const multer = require('multer'); // Added multer for error handling
+const { generateSitemap } = require('./utils/sitemapGenerator');
+const { startSitemapCron } = require('./utils/sitemapCron');
 
 const app = express();
 const PORT = process.env.PORT || 5001;
@@ -46,8 +48,19 @@ app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 // MongoDB Connection
 const MONGO_URI = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/dermelixir';
 mongoose.connect(MONGO_URI)
-  .then(() => console.log('✅ Connected to MongoDB Cinematic Hub'))
+  .then(async () => {
+    console.log('✅ Connected to MongoDB Cinematic Hub');
+    try {
+      const result = await generateSitemap();
+      console.log(`🗺️  Initial sitemap generated (${result.urlCount} URLs)`);
+    } catch (err) {
+      console.warn('⚠️  Initial sitemap generation failed:', err.message);
+    }
+  })
   .catch((err) => console.error('❌ Connection Error:', err));
+
+// Start daily midnight sitemap cron job
+startSitemapCron();
 
 // Routes
 app.use('/api/instagram-posts', require('./routes/instagramRoutes'));
@@ -66,8 +79,10 @@ app.use('/api/auth', require('./routes/authRoutes'));
 app.use('/api/blogs', require('./routes/blogRoutes'));
 app.use('/api/testimonials', require('./routes/testimonialRoutes'));
 
-// Sitemap and Robots.txt routes
-app.use('/', require('./routes/sitemapRoutes'));
+// Sitemap and Robots.txt routes (mounted on both /api and / to support reverse-proxy setups)
+const sitemapRoutes = require('./routes/sitemapRoutes');
+app.use('/api', sitemapRoutes);
+app.use('/', sitemapRoutes);
 
 // Global error handler to prevent HTML [object Object] responses
 app.use((err, req, res, next) => {

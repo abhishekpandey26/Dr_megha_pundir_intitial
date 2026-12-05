@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowRight, ChevronLeft, ChevronRight, Menu, X } from 'lucide-react';
 import { useInView } from 'react-intersection-observer';
 import { useApp } from '../context/AppContext';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { REVIEWS, TREATMENTS } from '../initialData';
 import { BeforeAfterSlider } from './BeforeAfterSlider';
 import { auth, googleProvider } from '../firebase';
@@ -11,6 +11,9 @@ import { signInWithPopup } from 'firebase/auth';
 import { InstagramSection } from './InstagramSection';
 import { API_BASE } from '../config';
 import { FAQ_DATA } from '../data/faqs';
+import { SEO } from './SEO';
+import { SITE_URL, DOCTOR_PAGE_PATH, CORE_MEDICAL_PROCEDURES, CORE_MEDICAL_CONDITIONS } from '../utils/schema';
+import { buildTreatmentSlug } from '../data/treatmentsData';
 
 const getMediaUrl = (url: string) => {
   if (!url) return '';
@@ -336,6 +339,8 @@ export const LandingView: React.FC = () => {
     beforeAfterItems
   } = useApp();
   const navigate = useNavigate();
+  const location = useLocation();
+  const isBookingModal = location.pathname === '/booking';
   const [activeFaq, setActiveFaq] = useState<number | null>(null);
   const [playingVideoId, setPlayingVideoId] = useState<string | null>(null);
   const [isMuted, setIsMuted] = useState<boolean>(true);
@@ -560,6 +565,19 @@ export const LandingView: React.FC = () => {
       className="min-h-screen font-sans"
       style={{ background: 'var(--cream)', color: 'var(--ink)' }}
     >
+      {!isBookingModal && (
+        <SEO
+          title="Derm Elixir | Dr. Megha Pundir Singh — Skin, Hair & Laser Clinic, Varanasi"
+          description="Consult Dr. Megha Pundir Singh (MBBS, MD — Skin & V.D.), Varanasi's trusted dermatologist at Derm Elixir Clinic. Advanced acne, scar, pigmentation, hair loss (PRP/GFC), laser & anti-aging care."
+          url={SITE_URL}
+          pageType="MedicalWebPage"
+          breadcrumbs={[{ name: 'Home', url: SITE_URL }]}
+          faqs={FAQ_DATA.slice(0, 6)}
+          procedures={CORE_MEDICAL_PROCEDURES}
+          conditions={CORE_MEDICAL_CONDITIONS}
+          speakableSelectors={['h1', '.speakable-summary', '#faq h2']}
+        />
+      )}
 
 
       {/* ── MAIN NAVBAR ──────────────────────────────────────────────────── */}
@@ -611,7 +629,7 @@ export const LandingView: React.FC = () => {
                       'Dermapen Treatment',
                       'HIFU Treatment'
                     ].map(item => (
-                      <button key={item} onClick={() => navigate(`/treatments/${item.toLowerCase().trim().replace(/[^\w\s-]/g, '').replace(/[\s_-]+/g, '-')}`)}
+                      <button key={item} onClick={() => navigate(`/treatments/${buildTreatmentSlug(item)}`)}
                         className="block w-full text-left text-xs py-1.5 px-3 rounded-lg font-medium transition-all cursor-pointer"
                         style={{ color: 'var(--ink)' }}
                         onMouseEnter={e => (e.currentTarget.style.background = 'var(--blush)')}
@@ -630,7 +648,7 @@ export const LandingView: React.FC = () => {
                       'Alopecia Treatment',
                       'Dandruff Treatment'
                     ].map(item => (
-                      <button key={item} onClick={() => navigate(`/treatments/${item.toLowerCase().trim().replace(/[^\w\s-]/g, '').replace(/[\s_-]+/g, '-')}`)}
+                      <button key={item} onClick={() => navigate(`/treatments/${buildTreatmentSlug(item)}`)}
                         className="block w-full text-left text-xs py-1.5 px-3 rounded-lg font-medium transition-all cursor-pointer"
                         style={{ color: 'var(--ink)' }}
                         onMouseEnter={e => (e.currentTarget.style.background = 'var(--blush)')}
@@ -649,7 +667,7 @@ export const LandingView: React.FC = () => {
                       'Tattoo Removal',
                       'Thread Lift'
                     ].map(item => (
-                      <button key={item} onClick={() => navigate(`/treatments/${item.toLowerCase().trim().replace(/[^\w\s-]/g, '').replace(/[\s_-]+/g, '-')}`)}
+                      <button key={item} onClick={() => navigate(`/treatments/${buildTreatmentSlug(item)}`)}
                         className="block w-full text-left text-xs py-1.5 px-3 rounded-lg font-medium transition-all cursor-pointer"
                         style={{ color: 'var(--ink)' }}
                         onMouseEnter={e => (e.currentTarget.style.background = 'var(--blush)')}
@@ -972,7 +990,7 @@ export const LandingView: React.FC = () => {
                   <p className="italic font-serif text-base md:text-lg mb-4" style={{ color: 'var(--terracotta-dark)' }}>
                     Dermatologist · Cosmetologist · Aesthetic Physician &amp; Hair Restoration Specialist
                   </p>
-                  <p className="text-sm leading-relaxed mb-6 hidden sm:block" style={{ color: 'var(--ink)', opacity: 0.75 }}>
+                  <p className="speakable-summary text-sm leading-relaxed mb-6 hidden sm:block" style={{ color: 'var(--ink)', opacity: 0.75 }}>
                     Varanasi's most trusted dermatologist, bringing 10+ years of clinical excellence in advanced cosmetic dermatology and hair restoration — helping every patient feel confident in their own skin.
                   </p>
                   <div className="flex items-center gap-2 mb-7">
@@ -988,7 +1006,7 @@ export const LandingView: React.FC = () => {
                       Book a Consultation
                     </button>
                     <button
-                      onClick={() => navigate('/about')}
+                      onClick={() => navigate(DOCTOR_PAGE_PATH)}
                       className="group inline-flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-wider border-b pb-0.5 cursor-pointer bg-transparent"
                       style={{ color: 'var(--terracotta-dark)', borderColor: 'var(--border)' }}
                     >
@@ -1234,7 +1252,7 @@ export const LandingView: React.FC = () => {
               </button>
 
               <button
-                onClick={() => navigate('/about')}
+                onClick={() => navigate(DOCTOR_PAGE_PATH)}
                 className="group inline-flex items-center gap-1.5 text-[13px] font-semibold uppercase tracking-wider border-b pb-0.5 cursor-pointer bg-transparent"
                 style={{ color: 'var(--terracotta-dark)', borderColor: 'var(--border)' }}
               >

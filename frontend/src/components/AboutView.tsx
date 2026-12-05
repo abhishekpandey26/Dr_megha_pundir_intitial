@@ -3,6 +3,9 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useApp } from '../context/AppContext';
 import { useNavigate } from 'react-router-dom';
 import { SEO } from './SEO';
+import { PageFaqSection } from './PageFaqSection';
+import { ABOUT_FAQS } from '../data/pageFaqs';
+import { SITE_URL, DOCTOR_IMAGE, DOCTOR_PAGE_PATH } from '../utils/schema';
 import { auth, googleProvider } from '../firebase';
 import { signInWithPopup } from 'firebase/auth';
 import { 
@@ -118,7 +121,19 @@ export const AboutView: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-white font-sans text-neutral-800" style={{ color: 'var(--ink)' }}>
-      <SEO title="About Dr. Megha Pundir Singh" description="Learn about Dr. Megha Pundir Singh, founder of Derm Elixir." />
+      <SEO
+        title="Best Dermatologist in Varanasi — Dr. Megha Pundir Singh (MBBS, MD)"
+        description="Meet Dr. Megha Pundir Singh (MBBS, MD — Skin & V.D.), founder of Derm Elixir Clinic in Varanasi with 10+ years of experience in medical dermatology, hair restoration, and lasers."
+        url={`${SITE_URL}${DOCTOR_PAGE_PATH}`}
+        image={DOCTOR_IMAGE}
+        pageType="AboutPage"
+        breadcrumbs={[
+          { name: 'Home', url: SITE_URL },
+          { name: 'Dr. Megha Pundir Singh — Best Dermatologist in Varanasi', url: `${SITE_URL}${DOCTOR_PAGE_PATH}` },
+        ]}
+        faqs={ABOUT_FAQS}
+        speakableSelectors={['h1', '.speakable-summary']}
+      />
       
       {/* ── TOP BAR NAVIGATION ────────────────────────────────────────────── */}
       <header
@@ -211,7 +226,7 @@ export const AboutView: React.FC = () => {
 
             <motion.p
               variants={staggerItem}
-              className="text-sm md:text-base leading-relaxed max-w-lg"
+              className="speakable-summary text-sm md:text-base leading-relaxed max-w-lg"
               style={{ color: 'var(--ink)', opacity: 0.75 }}
             >
               Dr. Megha Pundir Singh is a board-certified dermatologist (MBBS, MD — Skin &amp; V.D.) with over a decade of clinical experience. She founded Derm Elixir to bring advanced, science-backed skin, hair &amp; laser care to Varanasi — treating every patient with the same personal attention she'd want for her own family.
@@ -665,6 +680,13 @@ export const AboutView: React.FC = () => {
           </motion.div>
         </div>
       </section>
+
+      {/* Page FAQs */}
+      <PageFaqSection
+        title="Questions About Dr. Megha & Clinic Care"
+        subtitle="Answers regarding credentials, consultations, and clinical treatments at Derm Elixir, Varanasi."
+        faqs={ABOUT_FAQS}
+      />
 
       {/* Instagram Section */}
       <InstagramSection />
