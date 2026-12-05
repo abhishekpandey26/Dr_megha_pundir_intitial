@@ -11,6 +11,7 @@ import { InstagramSection } from './InstagramSection';
 import { API_BASE } from '../config';
 import { FAQ_DATA } from '../data/faqs';
 import { SEO } from './SEO';
+import { AboutUsMenu, ABOUT_MENU_ITEMS } from './AboutUsMenu';
 import { SITE_URL, DOCTOR_PAGE_PATH, CORE_MEDICAL_PROCEDURES, CORE_MEDICAL_CONDITIONS } from '../utils/schema';
 import { buildTreatmentSlug } from '../data/treatmentsData';
 
@@ -350,6 +351,7 @@ export const LandingView: React.FC = () => {
   const [navScrolled, setNavScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [mobileTreatmentsOpen, setMobileTreatmentsOpen] = useState(false);
+  const [mobileAboutOpen, setMobileAboutOpen] = useState(false);
   const [heroPhase, setHeroPhase] = useState<'video' | 'profile'>('video');
   const [heroVideoReady, setHeroVideoReady] = useState(false);
   const [isMobile, setIsMobile] = useState(() => typeof window !== 'undefined' && window.innerWidth < 768);
@@ -686,6 +688,8 @@ export const LandingView: React.FC = () => {
               </div>
             </div>
 
+            <AboutUsMenu />
+
             <button onClick={() => navigate('/skin-analyzer')} className="text-[13px] font-medium uppercase tracking-[0.05em] transition-all cursor-pointer px-4 py-2 rounded-full hover:bg-white/60" style={{ color: 'var(--ink)' }}>AI Skin Scan</button>
             <button onClick={() => navigate('/gallery')} className="text-[13px] font-medium uppercase tracking-[0.05em] transition-all cursor-pointer px-4 py-2 rounded-full hover:bg-white/60" style={{ color: 'var(--ink)' }}>Gallery</button>
             <button onClick={() => navigate('/faqs')} className="text-[13px] font-medium uppercase tracking-[0.05em] transition-all cursor-pointer px-4 py-2 rounded-full hover:bg-white/60" style={{ color: 'var(--ink)' }}>FAQs</button>
@@ -810,6 +814,41 @@ export const LandingView: React.FC = () => {
                             style={{ color: 'var(--muted)' }}
                           >
                             {item}
+                          </button>
+                        ))}
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+
+                <div>
+                  <button
+                    onClick={() => setMobileAboutOpen(o => !o)}
+                    className="w-full flex items-center justify-between text-[13px] font-semibold uppercase tracking-[0.05em] px-3 py-3 rounded-xl cursor-pointer hover:bg-white/60"
+                    style={{ color: 'var(--ink)' }}
+                  >
+                    About Us
+                    <svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor" className="opacity-50 transition-transform" style={{ transform: mobileAboutOpen ? 'rotate(180deg)' : 'none' }}>
+                      <path d="M1 3l4 4 4-4" />
+                    </svg>
+                  </button>
+                  <AnimatePresence>
+                    {mobileAboutOpen && (
+                      <motion.div
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: 'auto' }}
+                        exit={{ opacity: 0, height: 0 }}
+                        transition={{ duration: 0.25 }}
+                        className="overflow-hidden pl-3"
+                      >
+                        {ABOUT_MENU_ITEMS.map(item => (
+                          <button
+                            key={item.path}
+                            onClick={() => { navigate(item.path); setMobileMenuOpen(false); }}
+                            className="block w-full text-left text-[13px] font-medium py-2.5 px-3 rounded-lg cursor-pointer hover:bg-white/60"
+                            style={{ color: 'var(--muted)' }}
+                          >
+                            {item.label}
                           </button>
                         ))}
                       </motion.div>

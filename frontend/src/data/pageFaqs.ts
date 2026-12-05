@@ -111,3 +111,40 @@ export const BLOG_FAQS: SchemaFaqItem[] = [
   },
 ];
 
+export const DERM_ELIXIR_FAQS: SchemaFaqItem[] = [
+  {
+    question: 'What makes Derm Elixir different from a regular beauty salon or parlour?',
+    answer:
+      'Derm Elixir is a doctor-led medical dermatology, trichology, and laser clinic directed by Dr. Megha Pundir Singh (MBBS, MD — Skin & V.D.). Every procedure uses medical-grade protocols and US-FDA approved devices rather than cosmetic salon routines.',
+  },
+  {
+    question: 'What treatments are available at Derm Elixir Clinic in Varanasi?',
+    answer:
+      'Derm Elixir offers 130+ clinical and aesthetic treatments across medical dermatology (acne, melasma, eczema, psoriasis, vitiligo), hair restoration (PRP, GFC, QR678, mesotherapy), laser hair reduction, chemical peels, medi-facials, Botox, dermal fillers, and scar revision.',
+  },
+  {
+    question: 'How do I book an appointment at Derm Elixir?',
+    answer:
+      'You can book an in-clinic or video consultation online through our website booking page, call +91 9120010762, or message us on WhatsApp.',
+  },
+];
+
+export const GYANDEEP_MEDICARE_FAQS: SchemaFaqItem[] = [
+  {
+    question: 'Where is Gyandeep Medicare Hospital located in Varanasi?',
+    answer:
+      'Gyandeep Medicare Hospital is located at N1/66, Nagwa Road, Samne Ghat, Lanka, Varanasi, Uttar Pradesh 221005 — easily accessible from Lanka, BHU, Assi, and Samne Ghat.',
+  },
+  {
+    question: 'How is Derm Elixir associated with Gyandeep Medicare Hospital?',
+    answer:
+      'Derm Elixir — Dr. Megha Pundir Singh’s Skin, Hair & Laser Clinic operates inside Gyandeep Medicare Hospital, giving dermatology patients sterile hospital-grade infrastructure, hygienic procedure rooms, and convenient access in Varanasi.',
+  },
+  {
+    question: 'What are the visiting hours at Gyandeep Medicare Hospital for Derm Elixir?',
+    answer:
+      'Consultations run Monday to Saturday from 10:00 AM to 08:00 PM, with Sunday consultations available by prior appointment. Call +91 9120010762 to confirm your slot.',
+  },
+];
+
+

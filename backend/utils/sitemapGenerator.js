@@ -44,6 +44,8 @@ async function generateSitemap() {
   const staticPages = [
     { path: '', changefreq: 'daily', priority: '1.0' },
     { path: '/best-dermatologist-in-varanasi-dr-megha-singh-pundir', changefreq: 'weekly', priority: '0.95' },
+    { path: '/about-derm-elixir', changefreq: 'weekly', priority: '0.9' },
+    { path: '/about-gyandeep-medicare', changefreq: 'weekly', priority: '0.85' },
     { path: '/treatments', changefreq: 'weekly', priority: '0.9' },
     { path: '/faqs', changefreq: 'weekly', priority: '0.9' },
     { path: '/booking', changefreq: 'weekly', priority: '0.85' },

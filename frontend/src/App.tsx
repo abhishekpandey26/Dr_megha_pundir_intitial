@@ -23,6 +23,8 @@ const PatientPortal = lazy(() => import('./components/PatientPortal').then(m => 
 const BlogDetailView = lazy(() => import('./components/BlogDetailView').then(m => ({ default: m.BlogDetailView })));
 const TestimonialsView = lazy(() => import('./components/TestimonialsView').then(m => ({ default: m.TestimonialsView })));
 const AboutView = lazy(() => import('./components/AboutView').then(m => ({ default: m.AboutView })));
+const AboutDermElixirView = lazy(() => import('./components/AboutDermElixirView').then(m => ({ default: m.AboutDermElixirView })));
+const AboutGyandeepMedicareView = lazy(() => import('./components/AboutGyandeepMedicareView').then(m => ({ default: m.AboutGyandeepMedicareView })));
 const GalleryView = lazy(() => import('./components/GalleryView').then(m => ({ default: m.GalleryView })));
 const FaqView = lazy(() => import('./components/FaqView').then(m => ({ default: m.FaqView })));
 const TreatmentsView = lazy(() => import('./components/TreatmentsView').then(m => ({ default: m.TreatmentsView })));
@@ -122,6 +124,8 @@ export default function App() {
                 <Route path="/" element={<LandingView />} />
                 <Route path="/booking" element={<><LandingView /><BookingView /></>} />
                 <Route path="/best-dermatologist-in-varanasi-dr-megha-singh-pundir" element={<AboutView />} />
+                <Route path="/about-derm-elixir" element={<AboutDermElixirView />} />
+                <Route path="/about-gyandeep-medicare" element={<AboutGyandeepMedicareView />} />
                 <Route path="/about" element={<Navigate to="/best-dermatologist-in-varanasi-dr-megha-singh-pundir" replace />} />
                 <Route path="/gallery" element={<GalleryView />} />
                 <Route path="/testimonials" element={<TestimonialsView />} />

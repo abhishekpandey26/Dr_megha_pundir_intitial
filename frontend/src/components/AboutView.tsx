@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useApp } from '../context/AppContext';
 import { useNavigate } from 'react-router-dom';
 import { SEO } from './SEO';
+import { AboutUsMenu } from './AboutUsMenu';
 import { PageFaqSection } from './PageFaqSection';
 import { ABOUT_FAQS } from '../data/pageFaqs';
 import { SITE_URL, DOCTOR_IMAGE, DOCTOR_PAGE_PATH } from '../utils/schema';
@@ -151,7 +152,7 @@ export const AboutView: React.FC = () => {
 
           {/* Nav Links */}
           <nav className="hidden lg:flex items-center space-x-7">
-            <span className="text-[13px] font-medium uppercase tracking-[0.05em] transition-colors cursor-default" style={{ color: 'var(--rose)' }}>About</span>
+            <AboutUsMenu compactTrigger />
             <button onClick={() => navigate('/')} className="text-[13px] font-medium uppercase tracking-[0.05em] transition-colors hover:opacity-70 cursor-pointer bg-transparent border-0 p-0" style={{ color: 'var(--ink)' }}>Home</button>
             <button onClick={() => navigate('/testimonials')} className="text-[13px] font-medium uppercase tracking-[0.05em] transition-colors hover:opacity-70 cursor-pointer bg-transparent border-0 p-0" style={{ color: 'var(--ink)' }}>Testimonials</button>
             <button onClick={() => navigate('/skin-analyzer')} className="text-[13px] font-medium uppercase tracking-[0.05em] transition-colors hover:opacity-70 cursor-pointer bg-transparent border-0 p-0" style={{ color: 'var(--ink)' }}>AI Skin Scan</button>

@@ -15,6 +15,8 @@
 ## Core Pages
 - [Home](https://drmeghapundir.in/): Overview of Derm Elixir, Dr. Megha Pundir Singh, featured treatments, patient testimonials, and clinic contact details.
 - [Dr. Megha Pundir Singh — Best Dermatologist in Varanasi](https://drmeghapundir.in/best-dermatologist-in-varanasi-dr-megha-singh-pundir): Credentials, clinical philosophy, qualifications (MBBS, MD Skin & V.D.), experience, and clinic location.
+- [About Derm Elixir Clinic](https://drmeghapundir.in/about-derm-elixir): Overview of Derm Elixir Skin, Hair & Laser Clinic, US-FDA approved technologies, and clinical pillars in Varanasi.
+- [About Gyandeep Medicare Hospital](https://drmeghapundir.in/about-gyandeep-medicare): Campus location, facilities, visiting hours, and directions in Samne Ghat, Lanka, Varanasi.
 - [Treatments Directory](https://drmeghapundir.in/treatments): Complete directory of 100+ dermatology, hair, laser, injectable, and aesthetic procedures.
 - [Frequently Asked Questions](https://drmeghapundir.in/faqs): Detailed patient FAQs on acne, scars, melasma, hair fall, PRP, GFC, HIFU, Botox, dermal fillers, chemical peels, fees, and timings.
 - [AI Skin Analyzer](https://drmeghapundir.in/skin-analyzer): Guided skin assessment tool for acne, pigmentation, pores, and hydration concerns.

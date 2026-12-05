@@ -161,7 +161,12 @@
   z-index: 200;
   min-width: 560px;
 }
+.mega-dropdown-compact {
+  min-width: 260px;
+  padding: 10px;
+}
 .mega-trigger:hover .mega-dropdown,
+.mega-trigger:focus-within .mega-dropdown,
 .mega-dropdown:hover {
   display: block;
 }
