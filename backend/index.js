@@ -12,33 +12,52 @@ const app = express();
 const PORT = process.env.PORT || 5001;
 
 // Middleware
-// Allow FRONTEND_URL, but in local development/testing, also allow any localhost port to prevent CORS blocks
-const frontendUrl = process.env.FRONTEND_URL ? process.env.FRONTEND_URL.replace(/\/$/, '') : null;
+// Allow configured FRONTEND_URL, production domain (with/without www), ALLOWED_ORIGINS, and local dev ports
+const normalizeOrigin = (url) => url.trim().replace(/\/$/, '').toLowerCase();
+const addOriginVariants = (set, url) => {
+  if (!url) return;
+  const clean = normalizeOrigin(url);
+  set.add(clean);
+  if (clean.includes('://www.')) {
+    set.add(clean.replace('://www.', '://'));
+  } else if (clean.startsWith('https://')) {
+    set.add(clean.replace('https://', 'https://www.'));
+  } else if (clean.startsWith('http://')) {
+    set.add(clean.replace('http://', 'http://www.'));
+  }
+};
+
+const allowedOrigins = new Set();
+addOriginVariants(allowedOrigins, 'https://drmeghapundir.in');
+if (process.env.FRONTEND_URL) {
+  addOriginVariants(allowedOrigins, process.env.FRONTEND_URL);
+}
+if (process.env.ALLOWED_ORIGINS) {
+  process.env.ALLOWED_ORIGINS.split(',').forEach((o) => addOriginVariants(allowedOrigins, o));
+}
+const loggedUnknownOrigins = new Set();
 
 app.use(cors({
   origin: (origin, callback) => {
-    // If no origin is provided (e.g. server-to-server requests), allow it
+    // Allow server-to-server / curl / same-origin requests with no Origin header
     if (!origin) return callback(null, true);
-    
+
+    const normalized = normalizeOrigin(origin);
+
     // Allow local development ports
-    if (origin.startsWith('http://localhost:') || origin.startsWith('http://127.0.0.1:')) {
+    if (normalized.startsWith('http://localhost:') || normalized.startsWith('http://127.0.0.1:')) {
       return callback(null, true);
     }
 
-    // If FRONTEND_URL is set, aggressively match it (ignoring www. differences)
-    if (frontendUrl) {
-      const cleanOrigin = origin.replace('https://www.', 'https://').replace('http://www.', 'http://');
-      const cleanFrontendUrl = frontendUrl.replace('https://www.', 'https://').replace('http://www.', 'http://');
-      
-      if (cleanOrigin === cleanFrontendUrl) {
-        return callback(null, true);
-      }
+    if (allowedOrigins.has(normalized)) {
+      return callback(null, true);
     }
 
-    // In production, to avoid breaking your site if URL configuration is slightly mismatched,
-    // we fallback to allowing the origin but logging it. If you want strict security later, 
-    // you can change this back to: callback(new Error('Not allowed by CORS'));
-    console.warn(`[CORS] Warning: Allowed unconfigured origin: ${origin}`);
+    // Log unknown origin once per process to avoid flooding PM2 error logs
+    if (!loggedUnknownOrigins.has(normalized)) {
+      loggedUnknownOrigins.add(normalized);
+      console.warn(`[CORS] Warning: Allowed unconfigured origin: ${origin}`);
+    }
     callback(null, true);
   }
 }));

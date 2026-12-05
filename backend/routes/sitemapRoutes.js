@@ -23,7 +23,9 @@ router.get('/sitemap-status', (req, res) => {
 
 // Serves robots.txt matching frontend/public/robots.txt
 router.get('/robots.txt', (req, res) => {
-  const baseUrl = (process.env.SITEMAP_BASE_URL || process.env.FRONTEND_URL || 'https://drmeghapundir.in').replace(/\/$/, '');
+  const envFrontend = process.env.FRONTEND_URL;
+  const fallback = envFrontend && !/localhost|127\.0\.0\.1/i.test(envFrontend) ? envFrontend : 'https://drmeghapundir.in';
+  const baseUrl = (process.env.SITEMAP_BASE_URL || fallback).replace(/\/$/, '');
   const robotsTxt = [
     'User-agent: *',
     'Allow: /',

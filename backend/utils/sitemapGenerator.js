@@ -14,8 +14,14 @@ let cachedSitemap = {
 };
 
 function getBaseUrl() {
-  const configured = process.env.SITEMAP_BASE_URL || process.env.FRONTEND_URL || 'https://drmeghapundir.in';
-  return configured.replace(/\/$/, '');
+  if (process.env.SITEMAP_BASE_URL) {
+    return process.env.SITEMAP_BASE_URL.replace(/\/$/, '');
+  }
+  const envFrontend = process.env.FRONTEND_URL;
+  if (envFrontend && !/localhost|127\.0\.0\.1/i.test(envFrontend)) {
+    return envFrontend.replace(/\/$/, '');
+  }
+  return 'https://drmeghapundir.in';
 }
 
 function escapeXml(str) {
