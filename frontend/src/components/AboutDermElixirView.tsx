@@ -10,6 +10,7 @@ import { DERM_ELIXIR_FAQS } from '../data/pageFaqs';
 import {
   SITE_URL,
   DOCTOR_PAGE_PATH,
+  CLINIC_MAP_URL,
   CORE_MEDICAL_PROCEDURES,
   CORE_MEDICAL_CONDITIONS,
 } from '../utils/schema';
@@ -414,7 +415,7 @@ export const AboutDermElixirView: React.FC = () => {
                 <MessageCircle className="w-4 h-4 text-[var(--rose)]" /> WhatsApp
               </a>
               <a
-                href="https://maps.app.goo.gl/tVbQy7kL5WnFp1Y17"
+                href={CLINIC_MAP_URL}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="px-6 py-3.5 rounded-full text-xs font-bold uppercase tracking-wider border border-white/25 text-white flex items-center gap-2"

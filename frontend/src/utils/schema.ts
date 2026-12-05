@@ -7,6 +7,11 @@ export const CLINIC_PHONE = '+91-9120010762';
 export const CLINIC_ALT_PHONE = '+91-8003767830';
 export const DEFAULT_OG_IMAGE = `${SITE_URL}/clinic_interior.png`;
 export const DOCTOR_IMAGE = `${SITE_URL}/megha_pundir_singh_coat.jpg`;
+export const CLINIC_MAP_URL =
+  'https://www.google.com/maps/place/Gyandeep+Medicare+Hospital/@25.2740197,83.0118726,17z/data=!3m1!4b1!4m6!3m5!1s0x398e336c645d6b6b:0x113ee64e6f38fa11!8m2!3d25.2740197!4d83.0118726!16s%2Fg%2F11lsmtd33f?entry=ttu&g_ep=EgoyMDI2MTIwMi4wIKXMDSoASAFQAw%3D%3D';
+export const CLINIC_MAP_EMBED_URL =
+  'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3607.729792078696!2d83.0118726!3d25.2740197!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x398e336c645d6b6b%3A0x113ee64e6f38fa11!2sGyandeep%20Medicare%20Hospital!5e0!3m2!1sen!2sin!4v1715678901234!5m2!1sen!2sin';
+export const INTRO_VIDEO_EMBED_URL = 'https://www.youtube.com/embed/ifUytQr8hvU?autoplay=1';
 
 export interface BreadcrumbItem {
   name: string;
@@ -101,10 +106,10 @@ export function buildLocalBusinessSchema() {
     address: CLINIC_ADDRESS,
     geo: {
       '@type': 'GeoCoordinates',
-      latitude: 25.2798418,
-      longitude: 83.0044547,
+      latitude: 25.2740197,
+      longitude: 83.0118726,
     },
-    hasMap: 'https://maps.app.goo.gl/tVbQy7kL5WnFp1Y17',
+    hasMap: CLINIC_MAP_URL,
     areaServed: {
       '@type': 'City',
       name: 'Varanasi',

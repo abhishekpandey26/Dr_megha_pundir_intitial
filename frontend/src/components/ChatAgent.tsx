@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
+import { CLINIC_MAP_URL } from '../utils/schema';
 
 interface Message {
   id: string;
@@ -66,7 +67,7 @@ export const ChatAgent: React.FC<{ onStartBooking: (treatment?: string) => void 
         botResponse.text = "We are located at Gyandeep Medicare Hospital, Samne Ghat, Lanka, Varanasi. We are open Mon-Sat, 10:00 AM - 08:00 PM.";
         botResponse.options = ['View on Map', 'Main Menu'];
       } else if (option === 'View on Map') {
-        window.open('https://maps.google.com/?q=Gyandeep+Medicare+Hospital+Varanasi', '_blank');
+        window.open(CLINIC_MAP_URL, '_blank');
         botResponse.text = "Map coordinates dispatched. Anything else?";
         botResponse.options = ['Main Menu'];
       } else {

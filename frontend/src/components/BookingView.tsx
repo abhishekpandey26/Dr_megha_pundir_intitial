@@ -4,7 +4,7 @@ import { useApp } from '../context/AppContext';
 import { useNavigate } from 'react-router-dom';
 import { SEO } from './SEO';
 import { API_BASE } from '../config';
-import { SITE_URL, CORE_MEDICAL_PROCEDURES } from '../utils/schema';
+import { SITE_URL, CLINIC_MAP_URL, CORE_MEDICAL_PROCEDURES } from '../utils/schema';
 
 export const BookingView: React.FC = () => {
   const {
@@ -873,7 +873,7 @@ export const BookingView: React.FC = () => {
                         <p className="text-[10px] font-bold text-neutral-400 uppercase tracking-widest">Location</p>
                         <div className="space-y-1">
                           <a
-                            href="https://maps.google.com/?q=N1/66,+Nagwa+Rd,+inside+Gyandeep+Medicare+Hospital,+Samne+Ghat,+Nagwa+Lanka,+Varanasi,+Uttar+Pradesh+221005"
+                            href={CLINIC_MAP_URL}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="text-xs font-bold text-[#8A256E] hover:underline flex items-center gap-1"

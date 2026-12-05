@@ -12,7 +12,7 @@ import { API_BASE } from '../config';
 import { FAQ_DATA } from '../data/faqs';
 import { SEO } from './SEO';
 import { AboutUsMenu, ABOUT_MENU_ITEMS } from './AboutUsMenu';
-import { SITE_URL, DOCTOR_PAGE_PATH, CORE_MEDICAL_PROCEDURES, CORE_MEDICAL_CONDITIONS } from '../utils/schema';
+import { SITE_URL, DOCTOR_PAGE_PATH, CLINIC_MAP_URL, CLINIC_MAP_EMBED_URL, INTRO_VIDEO_EMBED_URL, CORE_MEDICAL_PROCEDURES, CORE_MEDICAL_CONDITIONS } from '../utils/schema';
 import { buildTreatmentSlug } from '../data/treatmentsData';
 
 const getMediaUrl = (url: string) => {
@@ -2696,7 +2696,7 @@ export const LandingView: React.FC = () => {
                 >
                   <span className="material-symbols-outlined text-sm">chat</span> WhatsApp
                 </a>
-                <a href="https://maps.app.goo.gl/358y8bHkW6yUjE8u9" target="_blank" rel="noreferrer"
+                <a href={CLINIC_MAP_URL} target="_blank" rel="noreferrer"
                   className="py-3.5 px-4 rounded-xl font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all text-center cursor-pointer text-white"
                   style={{ border: '1px solid rgba(255,255,255,0.3)' }}
                   onMouseEnter={e => (e.currentTarget.style.background = 'rgba(255,255,255,0.1)')}
@@ -2715,7 +2715,7 @@ export const LandingView: React.FC = () => {
                 className="w-full h-full border-0 min-h-[400px] lg:absolute"
                 loading="lazy"
                 referrerPolicy="no-referrer-when-downgrade"
-                src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3607.729792078696!2d83.0044547!3d25.2798418!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x398e2de26f74f767%3A0xc3f8373b9e4a3075!2sSamne%20Ghat%2C%20Lanka%2C%20Varanasi%2C%20Uttar%20Pradesh%20221005!5e0!3m2!1sen!2sin!4v1715678901234!5m2!1sen!2sin"
+                src={CLINIC_MAP_EMBED_URL}
               />
             </div>
           </div>
@@ -2849,7 +2849,7 @@ export const LandingView: React.FC = () => {
               <div className="aspect-video">
                 <iframe
                   width="100%" height="100%"
-                  src="https://www.youtube.com/embed/ifUytQr8hvU?autoplay=1"
+                  src={INTRO_VIDEO_EMBED_URL}
                   title="Dr. Megha Pundir Singh — Derm Elixir"
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                   allowFullScreen

@@ -6,7 +6,7 @@ import { SEO } from './SEO';
 import { AboutUsMenu } from './AboutUsMenu';
 import { PageFaqSection } from './PageFaqSection';
 import { ABOUT_FAQS } from '../data/pageFaqs';
-import { SITE_URL, DOCTOR_IMAGE, DOCTOR_PAGE_PATH } from '../utils/schema';
+import { SITE_URL, DOCTOR_IMAGE, DOCTOR_PAGE_PATH, CLINIC_MAP_URL, CLINIC_MAP_EMBED_URL, INTRO_VIDEO_EMBED_URL } from '../utils/schema';
 import { signInWithGooglePopup } from '../firebase';
 import { 
   ArrowLeft, Phone, Calendar, Clock, MapPin, Star, Heart, 
@@ -620,7 +620,7 @@ export const AboutView: React.FC = () => {
             </div>
             
             <a 
-              href="https://maps.app.goo.gl/tVbQy7kL5WnFp1Y17" 
+              href={CLINIC_MAP_URL} 
               target="_blank" 
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1 text-sm font-semibold tracking-wide border-b border-transparent hover:border-[var(--rose)] transition-colors cursor-pointer"
@@ -777,7 +777,7 @@ export const AboutView: React.FC = () => {
               </a>
 
               <a
-                href="https://maps.app.goo.gl/tVbQy7kL5WnFp1Y17"
+                href={CLINIC_MAP_URL}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="px-6 py-3.5 text-xs font-bold uppercase tracking-wider rounded-full text-white cursor-pointer border border-white/20 hover:border-[var(--rose)] transition-all flex items-center gap-2"
@@ -801,7 +801,7 @@ export const AboutView: React.FC = () => {
               className="w-full h-full border-0"
               loading="lazy"
               referrerPolicy="no-referrer-when-downgrade"
-              src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3607.729792078696!2d83.0044547!3d25.2798418!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x398e2de26f74f767%3A0xc3f8373b9e4a3075!2sSamne%20Ghat%2C%20Lanka%2C%20Varanasi%2C%20Uttar%20Pradesh%20221005!5e0!3m2!1sen!2sin!4v1715678901234!5m2!1sen!2sin"
+              src={CLINIC_MAP_EMBED_URL}
             />
           </motion.div>
 
@@ -831,7 +831,7 @@ export const AboutView: React.FC = () => {
               className="w-full max-w-4xl aspect-video bg-black rounded-2xl overflow-hidden shadow-2xl relative"
             >
               <iframe
-                src="https://www.youtube.com/embed/2s5b-zI_KLo?autoplay=1"
+                src={INTRO_VIDEO_EMBED_URL}
                 title="Dr. Megha Introduction"
                 className="w-full h-full border-0"
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
