@@ -23,8 +23,7 @@ import {
   ArrowRight,
   ClipboardList
 } from 'lucide-react';
-import { auth, googleProvider } from '../firebase';
-import { signInWithPopup } from 'firebase/auth';
+import { signInWithGooglePopup } from '../firebase';
 
 export const PatientPortal: React.FC = () => {
   const { 
@@ -256,7 +255,7 @@ export const PatientPortal: React.FC = () => {
                     setError('');
                     setLoading(true);
                     try {
-                      const result = await signInWithPopup(auth, googleProvider);
+                      const result = await signInWithGooglePopup();
                       const user = result.user;
                       if (user && user.email) {
                         const res = await loginPatientWithGoogle(user.email, user.displayName || '');

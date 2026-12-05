@@ -6,8 +6,7 @@ import { SEO } from './SEO';
 import { PageFaqSection } from './PageFaqSection';
 import { GALLERY_FAQS } from '../data/pageFaqs';
 import { SITE_URL, DOCTOR_PAGE_PATH } from '../utils/schema';
-import { auth, googleProvider } from '../firebase';
-import { signInWithPopup } from 'firebase/auth';
+import { signInWithGooglePopup } from '../firebase';
 import {
   ArrowLeft, X, ChevronLeft, ChevronRight, Maximize2,
   MapPin, Phone, Clock, Award, MessageCircle, Navigation, ExternalLink
@@ -59,11 +58,11 @@ export const GalleryView: React.FC = () => {
   // Keyboard navigation for lightbox
   const displayPhotos = galleryItems && galleryItems.length > 0 ? galleryItems : [
     { url: "/img2.webp", title: "Dr. Megha in clinic chair" },
-    { url: "/clinic_interior.png", title: "Clinic reception" },
-    { url: "/hydrafacial_procedure.png", title: "Treatment room with laser equipment" },
+    { url: "/clinic_interior.webp", title: "Clinic reception" },
+    { url: "/hydrafacial_procedure.webp", title: "Treatment room with laser equipment" },
     { url: "/img1.webp", title: "Dr. Megha standing by clinic chair" },
     { url: "/img3.webp", title: "Derm Elixir clinic entrance" },
-    { url: "/meghna_Ai.jpg", title: "Dr. Megha Pundir portrait" }
+    { url: "/meghna_Ai.webp", title: "Dr. Megha Pundir portrait" }
   ];
 
   useEffect(() => {
@@ -85,7 +84,7 @@ export const GalleryView: React.FC = () => {
 
   const handleGoogleLoginClick = async () => {
     try {
-      const result = await signInWithPopup(auth, googleProvider);
+      const result = await signInWithGooglePopup();
       const user = result.user;
       if (user && user.email) {
         await loginPatientWithGoogle(user.email, user.displayName || '');
@@ -177,7 +176,7 @@ export const GalleryView: React.FC = () => {
         className="py-16 flex flex-col justify-center items-center text-center relative overflow-hidden" 
         style={{ 
           minHeight: '280px',
-          background: 'url(/gallery_hero_banner.png) center/cover no-repeat'
+          background: 'url(/gallery_hero_banner.webp) center/cover no-repeat'
         }}
       >
         {/* Dark linear gradient overlay to guarantee readability */}

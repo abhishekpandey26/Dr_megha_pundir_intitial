@@ -113,6 +113,8 @@ export const BeforeAfterSlider: React.FC = () => {
               <img 
                 src={activeItem.beforeUrl} 
                 alt="Before" 
+                loading="lazy"
+                decoding="async"
                 className="absolute inset-0 w-full h-full object-cover pointer-events-none"
               />
               <div className="absolute top-4 left-4 bg-emerald-950/80 backdrop-blur-md text-white text-[10px] font-bold uppercase tracking-widest px-3 py-1.5 rounded-full z-10">
@@ -127,6 +129,8 @@ export const BeforeAfterSlider: React.FC = () => {
                 <img 
                   src={activeItem.afterUrl} 
                   alt="After" 
+                  loading="lazy"
+                  decoding="async"
                   className="absolute top-0 right-0 w-full h-full object-cover max-w-none pointer-events-none"
                   style={{ width: containerRef.current?.getBoundingClientRect().width }}
                 />

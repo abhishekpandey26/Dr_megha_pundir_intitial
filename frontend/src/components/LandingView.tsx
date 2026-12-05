@@ -6,8 +6,7 @@ import { useApp } from '../context/AppContext';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { REVIEWS, TREATMENTS } from '../initialData';
 import { BeforeAfterSlider } from './BeforeAfterSlider';
-import { auth, googleProvider } from '../firebase';
-import { signInWithPopup } from 'firebase/auth';
+import { signInWithGooglePopup } from '../firebase';
 import { InstagramSection } from './InstagramSection';
 import { API_BASE } from '../config';
 import { FAQ_DATA } from '../data/faqs';
@@ -352,6 +351,7 @@ export const LandingView: React.FC = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [mobileTreatmentsOpen, setMobileTreatmentsOpen] = useState(false);
   const [heroPhase, setHeroPhase] = useState<'video' | 'profile'>('video');
+  const [heroVideoReady, setHeroVideoReady] = useState(false);
   const [isMobile, setIsMobile] = useState(() => typeof window !== 'undefined' && window.innerWidth < 768);
   const heroVideoRef = useRef<HTMLVideoElement>(null);
   const heroPhaseGuard = useRef(false);
@@ -362,6 +362,12 @@ export const LandingView: React.FC = () => {
     const handleResize = () => setIsMobile(window.innerWidth < 768);
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  // Defer video network fetch slightly so LCP paints the preloaded WebP hero image immediately
+  useEffect(() => {
+    const timer = window.setTimeout(() => setHeroVideoReady(true), 250);
+    return () => window.clearTimeout(timer);
   }, []);
 
   const revealHeroProfile = () => {
@@ -380,7 +386,8 @@ export const LandingView: React.FC = () => {
   useEffect(() => {
     if (heroPhase === 'video') {
       const video = heroVideoRef.current;
-      if (video) {
+      if (video && heroVideoReady) {
+        video.load();
         video.currentTime = 0;
         video.play().catch(() => {});
       }
@@ -395,7 +402,7 @@ export const LandingView: React.FC = () => {
       const holdTimer = window.setTimeout(revealHeroVideo, 4000);
       return () => window.clearTimeout(holdTimer);
     }
-  }, [heroPhase]);
+  }, [heroPhase, heroVideoReady]);
 
   useEffect(() => {
     const onScroll = () => setNavScrolled(window.scrollY > 24);
@@ -477,7 +484,7 @@ export const LandingView: React.FC = () => {
 
   const handleGoogleLoginClick = async () => {
     try {
-      const result = await signInWithPopup(auth, googleProvider);
+      const result = await signInWithGooglePopup();
       const user = result.user;
       if (user && user.email) {
         await loginPatientWithGoogle(user.email, user.displayName || '');
@@ -514,12 +521,12 @@ export const LandingView: React.FC = () => {
 
 
   const treatmentItems = [
-    { slug: 'botox', label: 'Botox & Fillers', img: '/assets/treatments/botox.jpg' },
-    { slug: 'hydrafacial', label: 'Hydrafacial', img: '/assets/treatments/hydrafacial.jpg' },
-    { slug: 'laser', label: 'Laser Hair Reduction', img: '/assets/treatments/laser.jpg' },
-    { slug: 'prp', label: 'PRP / Hair Restoration', img: '/assets/treatments/prp.jpg' },
-    { slug: 'chemical-peel', label: 'Chemical Peel', img: '/assets/treatments/chemical-peel.jpg' },
-    { slug: 'acne', label: 'Acne & Scar Treatment', img: '/assets/treatments/acne.jpg' },
+    { slug: 'botox', label: 'Botox & Fillers', img: '/assets/treatments/botox.webp' },
+    { slug: 'hydrafacial', label: 'Hydrafacial', img: '/assets/treatments/hydrafacial.webp' },
+    { slug: 'laser', label: 'Laser Hair Reduction', img: '/assets/treatments/laser.webp' },
+    { slug: 'prp', label: 'PRP / Hair Restoration', img: '/assets/treatments/prp.webp' },
+    { slug: 'chemical-peel', label: 'Chemical Peel', img: '/assets/treatments/chemical-peel.webp' },
+    { slug: 'acne', label: 'Acne & Scar Treatment', img: '/assets/treatments/acne.webp' },
   ];
 
   const row1Cards = [
@@ -835,6 +842,7 @@ export const LandingView: React.FC = () => {
           Desktop keeps the navbar floating over the hero like before. */}
       <div className="h-[88px] md:h-0" />
 
+      <main>
       {/* ── HERO SECTION ─────────────────────────────────────────────────── */}
       {/* A two-slide loop: intro video plays to completion, then holds on a
           doctor-profile split for a few seconds, then repeats. */}
@@ -889,22 +897,40 @@ export const LandingView: React.FC = () => {
                   zIndex: 1
                 }}
               >
+                <img
+                  src="/clinic_interior.webp"
+                  alt="Derm Elixir Skin, Hair and Laser Clinic"
+                  width={800}
+                  height={800}
+                  fetchPriority="high"
+                  decoding="async"
+                  className="absolute inset-0 w-full h-full object-contain object-center"
+                  style={{ opacity: heroPhase === 'profile' ? 0 : 1, transition: 'opacity 0.6s ease' }}
+                />
+
                 <video
                   ref={heroVideoRef}
-                  autoPlay
+                  autoPlay={heroVideoReady}
                   muted
                   playsInline
+                  preload="none"
                   onEnded={revealHeroProfile}
                   className="absolute inset-0 w-full h-full object-contain object-center"
                   style={{ opacity: heroPhase === 'profile' ? 0 : 1, transition: 'opacity 0.6s ease' }}
-                  poster="/clinic_interior.png"
+                  poster="/clinic_interior.webp"
+                  aria-label="Derm Elixir clinic showcase video"
                 >
-                  <source src="/assets/hero.mp4" type="video/mp4" />
+                  {heroVideoReady && <source src="/assets/hero.mp4" type="video/mp4" />}
+                  <track kind="captions" src="/assets/hero-captions.vtt" srcLang="en" label="Clinic overview" default />
                 </video>
 
                 <img
-                  src="/assets/doctor_portrait.jpg"
+                  src="/assets/doctor_portrait.webp"
                   alt="Dr. Megha Pundir Singh"
+                  width={720}
+                  height={720}
+                  loading="lazy"
+                  decoding="async"
                   className="absolute inset-0 w-full h-full object-cover object-top"
                   style={{ opacity: heroPhase === 'profile' ? 1 : 0, transition: 'opacity 0.7s ease 0.3s' }}
                 />
@@ -1080,7 +1106,7 @@ export const LandingView: React.FC = () => {
         <div className="max-w-7xl mx-auto flex flex-col lg:flex-row items-center justify-between gap-8 bg-white/70 backdrop-blur-sm p-6 md:p-10 rounded-[32px] border border-white shadow-xl">
           <div className="flex-1 space-y-4 text-left">
             <span className="inline-flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-[0.2em] text-[#8A256E] bg-purple-50 border border-purple-200/50 px-3.5 py-1.5 rounded-full">
-              <span className="material-symbols-outlined text-xs animate-pulse">sparkles</span> Clinical AI Innovation
+              <span className="material-symbols-outlined text-xs animate-pulse">auto_awesome</span> Clinical AI Innovation
             </span>
             <h2 className="font-serif text-2xl md:text-3xl font-bold tracking-tight text-neutral-800 leading-tight">
               Analyze Your Dermal Health in Seconds with AI Face Scan
@@ -1133,8 +1159,12 @@ export const LandingView: React.FC = () => {
 
               {/* Main doctor photo */}
               <img
-                src="/megha_pundir_singh_coat.jpg"
+                src="/megha_pundir_singh_coat.webp"
                 alt="Dr. Megha Pundir Singh"
+                width={799}
+                height={1200}
+                loading="lazy"
+                decoding="async"
                 style={{
                   width: '100%',
                   height: '520px',
@@ -1348,9 +1378,9 @@ export const LandingView: React.FC = () => {
                       {rev.initials}
                     </div>
                     <div>
-                      <h4 className="font-serif text-[18px] font-medium leading-none" style={{ color: 'var(--ink)' }}>
+                      <h3 className="font-serif text-[18px] font-medium leading-none" style={{ color: 'var(--ink)' }}>
                         {rev.author}
-                      </h4>
+                      </h3>
                       <div className="flex gap-0.5 mt-1.5">
                         {[...Array(rev.rating)].map((_, idx) => (
                           <span key={idx} className="text-[16px] leading-none" style={{ color: 'var(--gold-accent)' }}>★</span>
@@ -1540,6 +1570,8 @@ export const LandingView: React.FC = () => {
                 >
                   <img 
                     alt="HydraFacial procedure" 
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-full object-cover transition-transform duration-[0.5s] ease hover:scale-[1.05]" 
                     src="https://images.unsplash.com/photo-1570172619644-dfd03ed5d881?w=800&q=80" 
                   />
@@ -1561,8 +1593,12 @@ export const LandingView: React.FC = () => {
                 >
                   <img 
                     alt="Clinic interior" 
+                    loading="lazy"
+                    decoding="async"
+                    width={800}
+                    height={800}
                     className="w-full h-full object-cover transition-transform duration-[0.5s] ease hover:scale-[1.05]" 
-                    src="/clinic_interior.png" 
+                    src="/clinic_interior.webp" 
                   />
                 </motion.div>
               </div>
@@ -1684,6 +1720,10 @@ export const LandingView: React.FC = () => {
                 <img
                   src="/img1.webp"
                   alt="Skin Treatments"
+                  width={598}
+                  height={398}
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-cover transition-transform duration-500 hover:scale-105"
                   onError={e => {
                     e.currentTarget.src = 'https://www.skinlogics.in/assets/images/seviceright01.webp';
@@ -1710,6 +1750,10 @@ export const LandingView: React.FC = () => {
                 <img
                   src="/img2.webp"
                   alt="Hair Care Solutions"
+                  width={598}
+                  height={398}
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-cover transition-transform duration-500 hover:scale-105"
                   onError={e => {
                     e.currentTarget.src = 'https://www.skinlogics.in/assets/images/serviceleft02.webp';
@@ -1857,6 +1901,10 @@ export const LandingView: React.FC = () => {
                 <img
                   src="/img3.webp"
                   alt="Cosmetic Dermatology Options"
+                  width={598}
+                  height={398}
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-cover transition-transform duration-500 hover:scale-105"
                   onError={e => {
                     e.currentTarget.src = 'https://images.unsplash.com/photo-1616683693504-3ea7e9ad6fec?w=600&q=80';
@@ -2004,6 +2052,10 @@ export const LandingView: React.FC = () => {
                   <img
                     src={card.image}
                     alt={card.name}
+                    width={240}
+                    height={160}
+                    loading="lazy"
+                    decoding="async"
                     className="card-img w-full h-full object-cover"
                     style={{ transition: 'transform 0.5s ease' }}
                   />
@@ -2070,6 +2122,10 @@ export const LandingView: React.FC = () => {
                   <img
                     src={card.image}
                     alt={card.name}
+                    width={240}
+                    height={160}
+                    loading="lazy"
+                    decoding="async"
                     className="card-img w-full h-full object-cover"
                     style={{ transition: 'transform 0.5s ease' }}
                   />
@@ -2120,8 +2176,8 @@ export const LandingView: React.FC = () => {
               ? galleryItems.slice(0, 3)
               : [
                   { url: "/img2.webp", title: "Dr. Megha in clinic chair" },
-                  { url: "/clinic_interior.png", title: "Clinic reception" },
-                  { url: "/hydrafacial_procedure.png", title: "Treatment room with laser equipment" }
+                  { url: "/clinic_interior.webp", title: "Clinic reception" },
+                  { url: "/hydrafacial_procedure.webp", title: "Treatment room with laser equipment" }
                 ]
             ).map((photo: any, idx) => (
               <motion.div
@@ -2144,6 +2200,8 @@ export const LandingView: React.FC = () => {
                 <img
                   src={photo.url}
                   alt={photo.title}
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-cover transition-transform duration-[0.4s] group-hover:scale-[1.04]"
                 />
                 <div 
@@ -2214,13 +2272,13 @@ export const LandingView: React.FC = () => {
                   {/* Before/After Split Container */}
                   <div className="grid grid-cols-2 aspect-square relative bg-stone-100 overflow-hidden">
                     <div className="relative h-full w-full border-r" style={{ borderColor: 'var(--border)' }}>
-                      <img src={getMediaUrl(item.beforeUrl)} alt={`${item.title} Before`} className="w-full h-full object-cover" />
+                      <img src={getMediaUrl(item.beforeUrl)} alt={`${item.title} Before`} loading="lazy" decoding="async" className="w-full h-full object-cover" />
                       <div className="absolute top-3 left-3 bg-black/60 backdrop-blur-sm text-white text-[9px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-full z-10">
                         Before
                       </div>
                     </div>
                     <div className="relative h-full w-full">
-                      <img src={getMediaUrl(item.afterUrl)} alt={`${item.title} After`} className="w-full h-full object-cover" />
+                      <img src={getMediaUrl(item.afterUrl)} alt={`${item.title} After`} loading="lazy" decoding="async" className="w-full h-full object-cover" />
                       <div className="absolute top-3 right-3 bg-emerald-700/80 backdrop-blur-sm text-white text-[9px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-full z-10">
                         After
                       </div>
@@ -2348,6 +2406,8 @@ export const LandingView: React.FC = () => {
                     >
                       <img
                         alt={item.title}
+                        loading="lazy"
+                        decoding="async"
                         className="w-full h-full object-cover thumbnail-zoom"
                         src={youtubeId ? `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg` : ''}
                       />
@@ -2427,6 +2487,8 @@ export const LandingView: React.FC = () => {
                   <img
                     src={getMediaUrl(post.image)}
                     alt={post.title}
+                    loading="lazy"
+                    decoding="async"
                     onError={(e) => {
                       e.currentTarget.src = 'https://images.unsplash.com/photo-1570172619644-dfd03ed5d881?w=400&q=80';
                     }}
@@ -2621,6 +2683,8 @@ export const LandingView: React.FC = () => {
         </div>
       </section>
 
+      </main>
+
       {/* ── FOOTER ───────────────────────────────────────────────────────── */}
       <footer className="pt-16 pb-28 px-5 text-center flex flex-col items-center space-y-8" style={{ background: 'var(--ink)' }}>
         <button onClick={() => navigate('/')} className="cursor-pointer">
@@ -2659,11 +2723,11 @@ export const LandingView: React.FC = () => {
 
         <div className="flex gap-3">
           {[
-            { href: 'https://instagram.com', icon: 'photo_camera' },
-            { href: 'https://youtube.com', icon: 'smart_display' },
-            { href: 'https://facebook.com', icon: 'share' },
+            { href: 'https://www.instagram.com/derm.elixir/', icon: 'photo_camera', label: 'Instagram' },
+            { href: 'https://youtube.com', icon: 'smart_display', label: 'YouTube' },
+            { href: 'https://facebook.com', icon: 'share', label: 'Facebook' },
           ].map(social => (
-            <a key={social.icon} href={social.href} target="_blank" rel="noreferrer"
+            <a key={social.icon} href={social.href} target="_blank" rel="noreferrer" aria-label={social.label}
               className="w-10 h-10 rounded-full flex items-center justify-center transition-all duration-300"
               style={{ border: '1px solid rgba(122,110,98,0.5)', color: 'var(--muted)' }}
               onMouseEnter={e => { e.currentTarget.style.borderColor = 'var(--gold-accent)'; e.currentTarget.style.color = 'var(--gold-accent)'; }}
@@ -2687,7 +2751,7 @@ export const LandingView: React.FC = () => {
             className="flex-1 h-12 rounded-xl flex items-center justify-center gap-1.5 font-bold tracking-widest text-[10px] uppercase active:scale-95 transition-all text-white cursor-pointer shadow-md"
             style={{ background: 'linear-gradient(135deg, #8A256E 0%, #B8674F 100%)' }}
           >
-            <span className="material-symbols-outlined text-sm animate-pulse">sparkles</span> AI Face Scan
+            <span className="material-symbols-outlined text-sm animate-pulse">auto_awesome</span> AI Face Scan
           </button>
           <button
             onClick={() => startBooking()}

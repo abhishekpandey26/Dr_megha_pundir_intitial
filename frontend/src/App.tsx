@@ -3,33 +3,41 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useEffect } from 'react';
+import React, { Suspense, lazy, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
 import { AppProvider, useApp } from './context/AppContext';
-
 import { LandingView } from './components/LandingView';
-import { BookingView } from './components/BookingView';
-import { AdminView } from './components/AdminView';
-import { AdminLogin } from './components/AdminLogin';
-import { EditorLogin } from './components/EditorLogin';
-import { ChatAgent } from './components/ChatAgent';
-import { SkinAnalyzer } from './components/SkinAnalyzer';
-import { VideoRoom } from './components/VideoRoom';
-import { PatientPortal } from './components/PatientPortal';
-import { BlogDetailView } from './components/BlogDetailView';
-import { TestimonialsView } from './components/TestimonialsView';
-import { AboutView } from './components/AboutView';
-import { GalleryView } from './components/GalleryView';
-import { FaqView } from './components/FaqView';
-import { TreatmentsView } from './components/TreatmentsView';
-import { TreatmentDetailView } from './components/TreatmentDetailView';
-
 import { motion, useScroll, useSpring } from 'framer-motion';
 import { initGA, logPageView } from './utils/analytics';
 
+// Lazy-loaded route views & non-critical widgets for fast initial FCP/LCP
+const BookingView = lazy(() => import('./components/BookingView').then(m => ({ default: m.BookingView })));
+const AdminView = lazy(() => import('./components/AdminView').then(m => ({ default: m.AdminView })));
+const AdminLogin = lazy(() => import('./components/AdminLogin').then(m => ({ default: m.AdminLogin })));
+const EditorLogin = lazy(() => import('./components/EditorLogin').then(m => ({ default: m.EditorLogin })));
+const ChatAgent = lazy(() => import('./components/ChatAgent').then(m => ({ default: m.ChatAgent })));
+const SkinAnalyzer = lazy(() => import('./components/SkinAnalyzer').then(m => ({ default: m.SkinAnalyzer })));
+const VideoRoom = lazy(() => import('./components/VideoRoom').then(m => ({ default: m.VideoRoom })));
+const PatientPortal = lazy(() => import('./components/PatientPortal').then(m => ({ default: m.PatientPortal })));
+const BlogDetailView = lazy(() => import('./components/BlogDetailView').then(m => ({ default: m.BlogDetailView })));
+const TestimonialsView = lazy(() => import('./components/TestimonialsView').then(m => ({ default: m.TestimonialsView })));
+const AboutView = lazy(() => import('./components/AboutView').then(m => ({ default: m.AboutView })));
+const GalleryView = lazy(() => import('./components/GalleryView').then(m => ({ default: m.GalleryView })));
+const FaqView = lazy(() => import('./components/FaqView').then(m => ({ default: m.FaqView })));
+const TreatmentsView = lazy(() => import('./components/TreatmentsView').then(m => ({ default: m.TreatmentsView })));
+const TreatmentDetailView = lazy(() => import('./components/TreatmentDetailView').then(m => ({ default: m.TreatmentDetailView })));
+
 // Initialize Google Analytics
 initGA();
+
+function RouteFallback() {
+  return (
+    <div className="min-h-screen flex items-center justify-center" style={{ background: 'var(--cream)' }}>
+      <div className="w-8 h-8 rounded-full border-2 border-[var(--terracotta)] border-t-transparent animate-spin" />
+    </div>
+  );
+}
 
 // Helper to scroll to top and log page views on route changes
 function RouteChangeTracker() {
@@ -68,9 +76,9 @@ function AppLayout({ children }: { children: React.ReactNode }) {
   const scaleX = useSpring(scrollYProgress, {
     stiffness: 100,
     damping: 30,
-    restDelta: 0.001
+    restDelta: 0.001,
   });
-  
+
   const location = useLocation();
   const navigate = useNavigate();
   const isAdminArea = location.pathname.startsWith('/admin') || location.pathname.startsWith('/editor') || location.pathname.startsWith('/staff');
@@ -81,14 +89,20 @@ function AppLayout({ children }: { children: React.ReactNode }) {
         style={{
           scaleX,
           position: 'fixed',
-          top: 0, left: 0, right: 0,
+          top: 0,
+          left: 0,
+          right: 0,
           height: '3px',
           background: 'var(--rose)',
           transformOrigin: '0%',
-          zIndex: 9999
+          zIndex: 9999,
         }}
       />
-      {!isAdminArea && <ChatAgent onStartBooking={() => navigate('/booking')} />}
+      {!isAdminArea && (
+        <Suspense fallback={null}>
+          <ChatAgent onStartBooking={() => navigate('/booking')} />
+        </Suspense>
+      )}
       <div className={isAdminArea ? '' : 'overflow-x-hidden'}>
         {children}
       </div>
@@ -103,39 +117,39 @@ export default function App() {
         <BrowserRouter>
           <RouteChangeTracker />
           <AppLayout>
-            <Routes>
-              <Route path="/" element={<LandingView />} />
-              <Route path="/booking" element={<><LandingView /><BookingView /></>} />
-              <Route path="/best-dermatologist-in-varanasi-dr-megha-singh-pundir" element={<AboutView />} />
-              <Route path="/about" element={<Navigate to="/best-dermatologist-in-varanasi-dr-megha-singh-pundir" replace />} />
-              <Route path="/gallery" element={<GalleryView />} />
-              <Route path="/testimonials" element={<TestimonialsView />} />
-              <Route path="/faqs" element={<FaqView />} />
-              <Route path="/treatments" element={<TreatmentsView />} />
-              <Route path="/treatments/:slug" element={<TreatmentDetailView />} />
-              <Route path="/skin-analyzer" element={<SkinAnalyzer />} />
-              <Route path="/patient-portal" element={<PatientPortal />} />
-              <Route path="/video-room" element={<VideoRoom />} />
-              <Route path="/blog/:slug" element={<BlogDetailView />} />
-              
-              {/* Admin Routes */}
-              <Route path="/admin/login" element={<AdminLogin />} />
-              <Route path="/admin" element={<AdminRoute><AdminView /></AdminRoute>} />
-              
-              {/* Staff / Content Editor Routes */}
-              <Route path="/editor/login" element={<EditorLogin />} />
-              <Route path="/editor" element={<EditorRoute><AdminView isEditor={true} /></EditorRoute>} />
-              <Route path="/staff" element={<Navigate to="/editor" replace />} />
-              <Route path="/staff/login" element={<Navigate to="/editor/login" replace />} />
-              
-              {/* Fallback */}
-              <Route path="*" element={<Navigate to="/" replace />} />
-            </Routes>
+            <Suspense fallback={<RouteFallback />}>
+              <Routes>
+                <Route path="/" element={<LandingView />} />
+                <Route path="/booking" element={<><LandingView /><BookingView /></>} />
+                <Route path="/best-dermatologist-in-varanasi-dr-megha-singh-pundir" element={<AboutView />} />
+                <Route path="/about" element={<Navigate to="/best-dermatologist-in-varanasi-dr-megha-singh-pundir" replace />} />
+                <Route path="/gallery" element={<GalleryView />} />
+                <Route path="/testimonials" element={<TestimonialsView />} />
+                <Route path="/faqs" element={<FaqView />} />
+                <Route path="/treatments" element={<TreatmentsView />} />
+                <Route path="/treatments/:slug" element={<TreatmentDetailView />} />
+                <Route path="/skin-analyzer" element={<SkinAnalyzer />} />
+                <Route path="/patient-portal" element={<PatientPortal />} />
+                <Route path="/video-room" element={<VideoRoom />} />
+                <Route path="/blog/:slug" element={<BlogDetailView />} />
+
+                {/* Admin Routes */}
+                <Route path="/admin/login" element={<AdminLogin />} />
+                <Route path="/admin" element={<AdminRoute><AdminView /></AdminRoute>} />
+
+                {/* Staff / Content Editor Routes */}
+                <Route path="/editor/login" element={<EditorLogin />} />
+                <Route path="/editor" element={<EditorRoute><AdminView isEditor={true} /></EditorRoute>} />
+                <Route path="/staff" element={<Navigate to="/editor" replace />} />
+                <Route path="/staff/login" element={<Navigate to="/editor/login" replace />} />
+
+                {/* Fallback */}
+                <Route path="*" element={<Navigate to="/" replace />} />
+              </Routes>
+            </Suspense>
           </AppLayout>
         </BrowserRouter>
       </AppProvider>
     </HelmetProvider>
   );
 }
-
-///now what you have to create a backend for this frontend ok see what are the api we need when w

@@ -131,8 +131,12 @@ export const InstagramSection: React.FC = () => {
             style={{ borderColor: 'var(--gold-accent)' }}
           >
             <img 
-              src="/meghna_Ai.jpg" 
+              src="/meghna_Ai.webp" 
               alt="Derm Elixir Avatar" 
+              loading="lazy"
+              decoding="async"
+              width={72}
+              height={72}
               className="w-full h-full object-cover rounded-full" 
               onError={e => { e.currentTarget.src = 'https://images.unsplash.com/photo-1559757175-5700dde675bc?w=200&q=80'; }}
             />
@@ -185,6 +189,8 @@ export const InstagramSection: React.FC = () => {
             <img
               src={getMediaUrl(post.thumbnailUrl)}
               alt={post.caption || 'Instagram post'}
+              loading="lazy"
+              decoding="async"
               className="ig-thumb w-full h-full object-cover transition-transform duration-200"
               style={{ objectFit: 'cover' }}
               onError={e => {

@@ -6,8 +6,7 @@ import { SEO } from './SEO';
 import { PageFaqSection } from './PageFaqSection';
 import { ABOUT_FAQS } from '../data/pageFaqs';
 import { SITE_URL, DOCTOR_IMAGE, DOCTOR_PAGE_PATH } from '../utils/schema';
-import { auth, googleProvider } from '../firebase';
-import { signInWithPopup } from 'firebase/auth';
+import { signInWithGooglePopup } from '../firebase';
 import { 
   ArrowLeft, Phone, Calendar, Clock, MapPin, Star, Heart, 
   Award, FileText, CheckCircle2, ChevronRight, Video, 
@@ -104,7 +103,7 @@ export const AboutView: React.FC = () => {
 
   const handleGoogleLoginClick = async () => {
     try {
-      const result = await signInWithPopup(auth, googleProvider);
+      const result = await signInWithGooglePopup();
       const user = result.user;
       if (user && user.email) {
         await loginPatientWithGoogle(user.email, user.displayName || '');
@@ -301,8 +300,12 @@ export const AboutView: React.FC = () => {
           >
             <div className="relative w-full h-[420px] sm:h-[520px] md:h-[600px] lg:h-[640px] rounded-3xl overflow-hidden shadow-xl">
               <img
-                src="/megha_pundir_singh_coat.jpg"
+                src="/megha_pundir_singh_coat.webp"
                 alt="Dr. Megha Pundir Singh"
+                width={799}
+                height={1200}
+                fetchPriority="high"
+                decoding="async"
                 className="w-full h-full object-cover object-top"
               />
             </div>
@@ -649,12 +652,12 @@ export const AboutView: React.FC = () => {
             className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
           >
             {[
-              { src: "/clinic_interior.png", label: "Clinic Reception" },
-              { src: "/hydrafacial_procedure.png", label: "Treatment Room" },
+              { src: "/clinic_interior.webp", label: "Clinic Reception" },
+              { src: "/hydrafacial_procedure.webp", label: "Treatment Room" },
               { src: "/img1.webp", label: "Clinical Consultation" },
               { src: "/img2.webp", label: "Skin & Hair Therapy Setup" },
               { src: "/img3.webp", label: "Aesthetics Care Room" },
-              { src: "/meghna_Ai.jpg", label: "Consultation Table" }
+              { src: "/meghna_Ai.webp", label: "Consultation Table" }
             ].map((img, idx) => (
               <motion.div
                 key={idx}
@@ -664,6 +667,8 @@ export const AboutView: React.FC = () => {
                 <img
                   src={img.src}
                   alt={img.label}
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
                 />
                 {/* Hover overlay details */}
