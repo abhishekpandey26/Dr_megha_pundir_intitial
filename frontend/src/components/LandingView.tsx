@@ -4,8 +4,9 @@ import { ArrowRight, ChevronLeft, ChevronRight, Menu, X } from 'lucide-react';
 import { useInView } from 'react-intersection-observer';
 import { useApp } from '../context/AppContext';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { REVIEWS, TREATMENTS } from '../initialData';
+import { TREATMENTS } from '../initialData';
 import { BeforeAfterSlider } from './BeforeAfterSlider';
+import { EmbedSocialReviews } from './EmbedSocialReviews';
 import { signInWithGooglePopup } from '../firebase';
 import { InstagramSection } from './InstagramSection';
 import { API_BASE } from '../config';
@@ -1386,70 +1387,10 @@ export const LandingView: React.FC = () => {
             </div>
           </motion.div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {REVIEWS.map((rev) => (
-              <div
-                key={rev.id}
-                className="review-card group bg-white rounded-[20px] p-7 border border-[var(--border)] transition-all duration-300 ease-out flex flex-col justify-between overflow-hidden cursor-pointer hover:shadow-[0_20px_48px_rgba(184,103,79,0.12)] hover:border-[var(--terracotta)]"
-              >
-                {/* Subtle top accent gradient bar */}
-                <div className="absolute top-0 left-0 right-0 h-[3px] bg-gradient-to-r from-[var(--terracotta)] to-[var(--gold-accent)] transform scale-x-0 origin-left transition-transform duration-500 group-hover:scale-x-100" />
-
-                {/* Decorative Quote Mark */}
-                <div
-                  className="absolute top-4 right-5 font-serif text-[80px] pointer-events-none select-none text-[var(--blush)] opacity-30 transition-colors duration-300 group-hover:text-[var(--terracotta)] group-hover:opacity-10"
-                  style={{ fontFamily: 'var(--font-serif)', lineHeight: 1 }}
-                >
-                  &ldquo;
-                </div>
-
-                <div>
-                  <div className="flex items-center gap-4 mb-5">
-                    <div
-                      className="rounded-full flex items-center justify-center font-bold text-sm text-white"
-                      style={{
-                        width: '52px',
-                        height: '52px',
-                        background: 'var(--terracotta)',
-                        boxShadow: '0 4px 12px rgba(184,103,79,0.3)'
-                      }}
-                    >
-                      {rev.initials}
-                    </div>
-                    <div>
-                      <h3 className="font-serif text-[18px] font-medium leading-none" style={{ color: 'var(--ink)' }}>
-                        {rev.author}
-                      </h3>
-                      <div className="flex gap-0.5 mt-1.5">
-                        {[...Array(rev.rating)].map((_, idx) => (
-                          <span key={idx} className="text-[16px] leading-none" style={{ color: 'var(--gold-accent)' }}>★</span>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-                  <p className="font-serif italic text-[15px] leading-[1.8] mt-6" style={{ color: 'var(--ink)' }}>
-                    &ldquo;{rev.comment}&rdquo;
-                  </p>
-                </div>
-
-                {/* Verified Patient Badge */}
-                <div
-                  className="mt-6 flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.08em] rounded-full px-3 py-1 border w-fit"
-                  style={{
-                    background: 'rgba(74,124,89,0.08)',
-                    borderColor: 'rgba(74,124,89,0.2)',
-                    color: '#4A7C59'
-                  }}
-                >
-                  <span className="material-symbols-outlined text-[14px]" style={{ color: '#4A7C59' }}>check_circle</span>
-                  Verified Patient
-                </div>
-              </div>
-            ))}
-          </div>
+          <EmbedSocialReviews />
 
           <div className="text-center mt-10">
-            <a href="https://www.google.com/search?q=dr+megha+pundir#sv=CAESzQEKuQEStgEKd0FKaVQ0dEpCYm51djlVTWZWM0hRNXh5LUJyRFk5eFV0Zk1qb1dMcGEtaVlNZ2JtVXZyQ3NuRWxmdG1CZDFWMVpyU1FzcEIwS3dscjRPbkgxckFuTDFuU1BPVVZDVWRQdDVjOTZTX2FiTW80STRCRlVWTHJpWEdrEhdULWRFYXZxTUFabmhzZU1QX3NYUDJBYxoiQURzcjlmVFliLXBhdTZoUkxzTHJFTXFiZ01KVmxUS3EzZxIEODA1MRoBMyoAMAA4AUAAGAAgsYSEtA9KAhAC" target="_blank" rel="noopener noreferrer"
+            <a href={CLINIC_MAP_URL} target="_blank" rel="noopener noreferrer"
               className="text-xs font-semibold uppercase tracking-wider pb-1 transition-opacity hover:opacity-70"
               style={{ color: 'var(--terracotta-dark)', borderBottom: '1.5px solid var(--terracotta)' }}
             >

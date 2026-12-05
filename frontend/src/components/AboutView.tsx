@@ -9,11 +9,12 @@ import { ABOUT_FAQS } from '../data/pageFaqs';
 import { SITE_URL, DOCTOR_IMAGE, DOCTOR_PAGE_PATH, CLINIC_MAP_URL, CLINIC_MAP_EMBED_URL, INTRO_VIDEO_EMBED_URL } from '../utils/schema';
 import { signInWithGooglePopup } from '../firebase';
 import { 
-  ArrowLeft, Phone, Calendar, Clock, MapPin, Star, Heart, 
+  ArrowLeft, Phone, Calendar, Clock, MapPin, Heart, 
   Award, FileText, CheckCircle2, ChevronRight, Video, 
   User, Check, Sparkles, MessageCircle, Navigation, ExternalLink 
 } from 'lucide-react';
 import { InstagramSection } from './InstagramSection';
+import { EmbedSocialReviews } from './EmbedSocialReviews';
 
 // Count-up hook for stats
 const useCountUp = (target: number, decimals: number = 0, duration: number = 1500) => {
@@ -558,54 +559,7 @@ export const AboutView: React.FC = () => {
             <p className="text-xs text-stone-500 uppercase tracking-widest font-semibold">Real reviews from verified patients</p>
           </div>
 
-          <motion.div
-            variants={staggerContainer}
-            initial="hidden"
-            whileInView="show"
-            viewport={{ once: true, amount: 0.15 }}
-            className="grid grid-cols-1 md:grid-cols-3 gap-6"
-          >
-            {[
-              {
-                name: "Addy S",
-                text: "Mujhe hairfall ki bhot jyda problem thi, bhot se doctor ko consult kiya but khi se koi response ni mila. Fir mai Dr Megha mam se mili — unhone mera treatment kiya, ab mujhe hairfall ki problem bilkul nhi hai. Totally satisfied!"
-              },
-              {
-                name: "Hema S",
-                text: "She is very knowledgeable and experienced. Maine laser toning karaya, skin me ab pahle se firmness hai. Achha feel hota hai."
-              },
-              {
-                name: "Syeed M",
-                text: "Mere chehre par purane acne scars the, aur self-confidence kaafi low ho gaya tha. Dr Megha se consult kiya — unke diye gaye treatment se daag dheere-dheere halka hone laga."
-              }
-            ].map((review, idx) => (
-              <motion.div
-                key={idx}
-                variants={staggerItem}
-                className="bg-[var(--blush)] border border-[var(--border)] rounded-2xl p-8 flex flex-col justify-between"
-              >
-                <div>
-                  <div className="flex items-center gap-1 mb-6">
-                    {[...Array(5)].map((_, i) => (
-                      <Star key={i} className="w-4 h-4 fill-amber-500 text-amber-500" />
-                    ))}
-                  </div>
-                  <p className="text-sm italic leading-relaxed text-stone-600">
-                    "{review.text}"
-                  </p>
-                </div>
-                <div className="flex items-center gap-2 mt-8 pt-4 border-t border-stone-200/50">
-                  <div className="w-8 h-8 rounded-full bg-[var(--rose)]/10 text-[var(--rose)] flex items-center justify-center font-bold text-xs uppercase">
-                    {review.name.slice(0, 2)}
-                  </div>
-                  <div>
-                    <h5 className="font-serif text-sm font-semibold" style={{ color: 'var(--ink)' }}>{review.name}</h5>
-                    <span className="text-[10px] text-neutral-400 font-bold uppercase tracking-wider">Patient</span>
-                  </div>
-                </div>
-              </motion.div>
-            ))}
-          </motion.div>
+          <EmbedSocialReviews />
 
           <div className="text-center pt-8 space-y-4">
             <div className="flex justify-center items-center gap-2 text-lg font-medium font-serif" style={{ color: 'var(--ink)' }}>

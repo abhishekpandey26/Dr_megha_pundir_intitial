@@ -9,6 +9,7 @@ import { SITE_URL, CORE_MEDICAL_PROCEDURES } from '../utils/schema';
 import { ArrowLeft, Play, Sparkles } from 'lucide-react';
 import { LazyImage } from './LazyImage';
 import { InstagramSection } from './InstagramSection';
+import { EmbedSocialReviews } from './EmbedSocialReviews';
 
 export const TestimonialsView: React.FC = () => {
   const { videoTestimonials, photoTestimonials } = useApp();
@@ -201,6 +202,19 @@ export const TestimonialsView: React.FC = () => {
             </button>
           </div>
         )}
+      </section>
+
+      {/* LIVE GOOGLE REVIEWS SECTION */}
+      <section className="py-16 px-6 max-w-7xl mx-auto">
+        <div className="text-center mb-12 space-y-3">
+          <h2 className="font-serif text-3xl md:text-4xl font-semibold" style={{ color: 'var(--ink)' }}>
+            Live Google Reviews
+          </h2>
+          <p className="text-xs uppercase tracking-widest font-semibold" style={{ color: 'var(--muted)' }}>
+            Verified patient feedback synced directly from Google
+          </p>
+        </div>
+        <EmbedSocialReviews />
       </section>
 
       {/* VIDEO TESTIMONIALS SECTION */}
